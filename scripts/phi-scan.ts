@@ -1370,7 +1370,7 @@ const SEGMENT_OPENING = new RegExp(
   "g",
 );
 
-/** Digits only, so `555-1234`, `(555) 1234` and `5551234` compare equal. */
+/** Digits only, so `555-0134`, `(555) 0134` and `5550134` compare equal. */
 function digitsOf(value: string): string {
   return value.replace(/\D+/g, "");
 }

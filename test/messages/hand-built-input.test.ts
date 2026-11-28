@@ -182,7 +182,7 @@ describe("a message whose typed views a caller replaced", () => {
     // The view comes from a PID valuing PID-14 and PID-29, but the message it is placed on has no
     // PID at all, so there is no field to point a report at and none is raised.
     const source = parseHL7(
-      [MSH_ADT_A01, `${PID_JANE}||||||555-9999|||||||||||||||20260115`].join("\r"),
+      [MSH_ADT_A01, `${PID_JANE}||||||555-0199|||||||||||||||20260115`].join("\r"),
     );
     expect(source.patient?.phoneNumbers).toHaveLength(1);
     const msg = parseHL7(MSH_ADT_A01);

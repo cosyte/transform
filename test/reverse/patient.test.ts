@@ -284,7 +284,7 @@ describe("toV2Patient: refusals that never guess", () => {
 
   it("flags a populated element with no v2 field in this map", () => {
     const result = toV2Patient(
-      patient({ gender: "female", telecom: [{ value: "555-1234" }] }),
+      patient({ gender: "female", telecom: [{ value: "555-0134" }] }),
       "A28",
     );
     const flagged = result.issues.filter((i) => i.code === ISSUE_CODES.TRANSFORM_NO_V2_TARGET);

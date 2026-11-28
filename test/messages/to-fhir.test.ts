@@ -77,7 +77,7 @@ const ADT_A01_VISIT: Readonly<Record<number, string>> = {
 const ADT_A01_HEAD = [
   "MSH|^~\\&|SENDAPP|SENDFAC|RCVAPP|RCVFAC|20260721143000-0500||ADT^A01^ADT_A01|MSG00001|P|2.5.1",
   "EVN|A01|20260721143000-0500",
-  "PID|1||MRN12345^^^HOSP^MR~999887777^^^SSA^SS||Public^Jane^Q^^Mrs.^^L||19800115|F|||123 Main St^Apt 4^Boston^MA^02101^USA^H|||555-1234",
+  "PID|1||MRN12345^^^HOSP^MR~999887777^^^SSA^SS||Public^Jane^Q^^Mrs.^^L||19800115|F|||123 Main St^Apt 4^Boston^MA^02101^USA^H|||555-0134",
   "NK1|1|Public^John^^^^^L|SPO|456 Oak Ave^^Boston^MA^02101",
 ];
 
@@ -347,7 +347,7 @@ describe("toFhir: reference wiring & fail-safe edges", () => {
     const withPhone = [
       "MSH|^~\\&|A|B|C|D|20260101||ADT^A01|M1|P|2.5.1",
       "PID|1||MRN1^^^HOSP^MR||Doe^Jane||19900101|M",
-      "NK1|1|Kin^Next|SPO|1 St^^Boston^MA|555-9999",
+      "NK1|1|Kin^Next|SPO|1 St^^Boston^MA|555-0199",
     ];
     const result = toFhir(msg(withPhone), { generateId: seq() });
     expect(
