@@ -11,14 +11,14 @@ description: "Convert one v2 timestamp, identifier, coded element, name, address
 Each takes the composite `@cosyte/hl7` parsed (or one you build with the same fields) and returns
 `{ value, issues }`; `value` is `undefined` when nothing could be emitted safely.
 
-| Converter | v2 | FHIR | What it refuses to do |
-| --- | --- | --- | --- |
-| `toFhirDateTime` | DTM, TS | `dateTime` | guess a timezone; pad a partial time |
-| `toFhirIdentifier` | CX | `Identifier` | make a system from an authority's short code |
-| `toFhirCodeableConcept` | CWE, CE | `CodeableConcept` | invent a coding system; move a code to a neighbor |
-| `toFhirHumanName` | XPN | `HumanName` | guess a name use the guide does not map |
-| `toFhirAddress` | XAD | `Address` | guess an address use or type the guide does not map |
-| `toFhirQuantity` | NM and units | `Quantity` | make a UCUM code; convert a magnitude |
+| Converter               | v2           | FHIR              | What it refuses to do                               |
+| ----------------------- | ------------ | ----------------- | --------------------------------------------------- |
+| `toFhirDateTime`        | DTM, TS      | `dateTime`        | guess a timezone; pad a partial time                |
+| `toFhirIdentifier`      | CX           | `Identifier`      | make a system from an authority's short code        |
+| `toFhirCodeableConcept` | CWE, CE      | `CodeableConcept` | invent a coding system; move a code to a neighbor   |
+| `toFhirHumanName`       | XPN          | `HumanName`       | guess a name use the guide does not map             |
+| `toFhirAddress`         | XAD          | `Address`         | guess an address use or type the guide does not map |
+| `toFhirQuantity`        | NM and units | `Quantity`        | make a UCUM code; convert a magnitude               |
 
 Two of them look things up in a naming system: `toFhirIdentifier` for an assigning authority and
 `toFhirCodeableConcept` for a coding system. Pass one in the last argument,
@@ -78,7 +78,10 @@ const loinc = toFhirCodeableConcept(
 );
 loinc.value === undefined ? undefined : JSON.parse(serializeResource(loinc.value)); // => { coding: [{ system: "http://loinc.org", code: "2093-3", display: "Cholesterol" }] }
 
-const local = toFhirCodeableConcept({ identifier: "CHOL", nameOfCodingSystem: "L" }, { namingSystem });
+const local = toFhirCodeableConcept(
+  { identifier: "CHOL", nameOfCodingSystem: "L" },
+  { namingSystem },
+);
 local.issues.map((i) => i.code); // => ["TRANSFORM_CODE_SYSTEM_UNRESOLVED"]
 ```
 
@@ -136,12 +139,19 @@ const ucum = toFhirQuantity(
 );
 ucum.value === undefined ? undefined : serializeResource(ucum.value); // => '{"value":7.20,"unit":"mmol/L","system":"http://unitsofmeasure.org","code":"mmol/L"}'
 
-const local = toFhirQuantity({ raw: "7.20", value: 7.2 }, { identifier: "mmol per liter" }, { namingSystem });
+const local = toFhirQuantity(
+  { raw: "7.20", value: 7.2 },
+  { identifier: "mmol per liter" },
+  { namingSystem },
+);
 local.value === undefined ? undefined : serializeResource(local.value); // => '{"value":7.20,"unit":"mmol per liter"}'
 local.issues.map((i) => i.code); // => ["TRANSFORM_UNIT_NOT_UCUM"]
 
 // A unit declared with the literal `UCUM` needs no naming system.
-const noContext = toFhirQuantity({ raw: "7.20", value: 7.2 }, { identifier: "mmol/L", nameOfCodingSystem: "UCUM" });
+const noContext = toFhirQuantity(
+  { raw: "7.20", value: 7.2 },
+  { identifier: "mmol/L", nameOfCodingSystem: "UCUM" },
+);
 noContext.value === undefined ? undefined : serializeResource(noContext.value); // => '{"value":7.20,"unit":"mmol/L","system":"http://unitsofmeasure.org","code":"mmol/L"}'
 noContext.issues.length; // => 0
 ```

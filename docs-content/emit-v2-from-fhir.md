@@ -56,7 +56,12 @@ const { resource } = parseResource(
     resourceType: "Observation",
     status: "final",
     code: { coding: [{ system: "http://loinc.org", code: "2093-3", display: "Cholesterol" }] },
-    valueQuantity: { value: 210, unit: "mg/dL", system: "http://unitsofmeasure.org", code: "mg/dL" },
+    valueQuantity: {
+      value: 210,
+      unit: "mg/dL",
+      system: "http://unitsofmeasure.org",
+      code: "mg/dL",
+    },
   }),
 );
 
@@ -95,10 +100,15 @@ one and leaves the field empty:
 import { parseResource } from "@cosyte/fhir";
 import { ISSUE_CODES, toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource('{"resourceType":"Patient","name":[{"family":"Public"}],"gender":"other"}');
+const { resource } = parseResource(
+  '{"resourceType":"Patient","name":[{"family":"Public"}],"gender":"other"}',
+);
 const { issues } = toV2Patient(resource, "A28");
 
-issues.some((i) => i.code === ISSUE_CODES.TRANSFORM_CODE_NOT_INVERTIBLE && i.v2Location === "PID.8"); // => true
+const notInvertible = issues.some(
+  (i) => i.code === ISSUE_CODES.TRANSFORM_CODE_NOT_INVERTIBLE && i.v2Location === "PID.8",
+);
+notInvertible; // => true
 ```
 
 The other refusals work the same way: an element with no v2 field in this map raises

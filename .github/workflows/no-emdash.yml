@@ -1,82 +1,30 @@
 name: Em-dash gate
 
-# The brand rule (founder directive 2026-07-24, stated canonically in the knowledgebase
-# brand voice document) bans the em dash (U+2014) and the en dash (U+2013) outright across
-# every Cosyte surface, and names commit messages explicitly.
+# Our writing rule bans the em dash (U+2014) and the en dash (U+2013) in every file, commit
+# message, and pull request text. `pnpm check:no-emdash` runs `cosyte-no-emdash`, the shared dash
+# gate from the `@cosyte/script-utils` devDependency. What this repository leaves out of it is
+# listed in `scripts/check-no-emdash.exclude`: the CHANGELOG archive below its boundary heading
+# and two verbatim captures of upstream output.
 #
-# THIS GATE DID NOT ARRIVE ON A CLEAN TREE, AND THAT ORDERING IS THE POINT. The change that
-# landed this workflow also swept 609 occurrences out of 73 of the 98 tracked files,
-# including `README.md`, the `docs-content/` pages that publish to the documentation site,
-# and the `src/` JSDoc that compiles into `dist/index.d.ts` and renders on a consumer's
-# hover. A gate landing before its sweep reds `main` on arrival; a sweep landing before its
-# gate grows the character back on the next session. Both are one commit.
+# The shared gate workflow does the plumbing (checkout, pnpm, Node, and the install the gate
+# needs) and carries no pattern, no allow-list, and no file selection of its own: the command's
+# exit status decides the job.
 #
-# WHY A SEPARATE WORKFLOW, and not a job in ci.yml. Same two reasons this repo's
-# `no-internal-refs.yml` gives, and the second is the deciding one here:
+# TWO JOBS. `no-emdash / tracked-files` scans tracked files only, which nothing outside this
+# repository can write prose into. `no-emdash / messages` scans the pull request title, body, and
+# commit messages, and it is never a required check: Dependabot pastes upstream release notes,
+# dashes included, into the body of a dependency bump. Do not require it with an actor `if:`
+# either: a required context skipped that way stays pending with nothing saying why.
 #
-#   The shared ci pipeline is not an option. This repo's `ci` job calls
-#   cosyte/.github/.github/workflows/ci.yml at the published reference, which runs a FIXED
-#   ladder (typecheck, lint, format:check, phi-scan, test, coverage, build, attw, dual
-#   ESM/CJS smoke) and no arbitrary repo script. It does NOT run `pnpm check:no-emdash`.
+# THE JOB ID IS LOAD-BEARING. A called job's check run is named `<caller job id> / <inner job
+# id>`, so the job id `no-emdash` below publishes both contexts. Renaming it detaches any ruleset
+# entry that names it, with no error anywhere.
 #
-#   The shared GATE workflow this file now calls is a different thing from that pipeline:
-#   it carries no pattern, no allow-list and no file selection of its own. It prepares the
-#   tree, installs from the lockfile, runs `pnpm check:no-emdash`, and lets that command's
-#   exit status decide the job. That command is `cosyte-no-emdash`, the one dash gate every
-#   Cosyte repository shares, from the `@cosyte/script-utils` devDependency (ST34). What this
-#   repository leaves out of it is `scripts/check-no-emdash.exclude`: the CHANGELOG archive
-#   below its boundary heading and two verbatim captures of upstream output.
+# WHY A SEPARATE WORKFLOW, and not a job in ci.yml. The shared ci pipeline runs a fixed ladder and
+# no repository script, and the messages job needs the `edited` trigger, which would re-run the
+# whole CI matrix on every edit of a pull request description.
 #
-#   AND THE RULESET IS THE SECOND HALF OF THAT. `ci / verify` is a REQUIRED context here
-#   (ruleset `ci-required-checks`, id `19914044`), and a required job gates all of its
-#   STEPS, so folding a new step into `verify` would silently change what that required
-#   context covers. A separate workflow with its own job id is a new context, requirable on
-#   its own terms, and reversible without touching the contexts that already bind.
-#
-#   The trigger differs. The messages job below needs the `edited` activity type, which is
-#   not a default: without it, a title or body edited after the last push is never
-#   re-checked, and this repo squash-merges, so the PR title and body ARE the commit
-#   message that lands on `main`. But ci.yml's triggers drive the full Node 22, 24, and 26 matrix.
-#   Re-running all of that every time someone fixes a typo in a PR description is a large
-#   cost for no extra safety.
-#
-# ▶ TWO JOBS, DELIBERATELY, AND THE SPLIT IS THE WHOLE DESIGN. A sibling shipped this as
-#   ONE job and had to exempt the lot, which un-required the tracked-file half as well: the
-#   half that protects the published surface. The shared gate workflow this file calls
-#   keeps the split, for the same reason and with the same two halves.
-#
-#   `no-emdash / tracked-files` scans TRACKED FILES ONLY. Nothing outside this repository can put an em
-#   dash into one. Dependabot certainly writes tracked files (`package.json` and
-#   `pnpm-lock.yaml` are its whole job), but it writes version specifiers and lockfile
-#   records, never prose. So this job is safe to make a required context, and it SHOULD
-#   become one.
-#
-#   `no-emdash / messages` scans the PR TITLE, BODY and COMMIT MESSAGES, and it must NEVER
-#   be required. Dependabot composes a PR body by pasting the dependency's UPSTREAM RELEASE
-#   NOTES into it, em dashes included. Requiring this context would block a dependency bump
-#   on prose nobody in this org wrote and nobody here can edit without rewriting the PR by
-#   hand. That is the same refusal this ecosystem already made for a CI `pnpm audit`: a
-#   gate that fails on someone else's clock stops being a signal and becomes a tax.
-#   HONOUR THIS EXEMPTION AND ITS WRITTEN REASON; DO NOT REMOVE IT.
-#
-#   And do not "fix" the Dependabot case by requiring it with an actor `if:`. An
-#   `if: github.actor != 'dependabot[bot]'` on a REQUIRED context leaves the check
-#   permanently PENDING on exactly those PRs, which is worse than red: nothing says why.
-#
-# ▶ THE TRACKED-FILE CONTEXT IS THE REQUIRABLE ONE, AND ORDERING DECIDES WHEN. A context
-#   may not be required before its workflow has completed on `main`: every PR would sit
-#   pending and unmergeable with nothing saying why. Read the real context name off a live
-#   check run first, never off this file's `name:`: a called job's check run is named
-#   `<caller job id> / <inner job id>`, so the job id below publishes
-#   `no-emdash / tracked-files` and `no-emdash / messages`, and it is the tracked-file one,
-#   NOT the messages one, that belongs in the `ci-required-checks` ruleset alongside the
-#   contexts already there.
-#
-#   Rename the job id and any ruleset entry naming it detaches without error, leaving a
-#   required context nothing emits, which blocks every pull request. Change both together
-#   or neither.
-#
-# Run it locally with `pnpm check:no-emdash`.
+# Run it locally with `pnpm check:no-emdash`, after `git add`: the gate reads tracked files only.
 
 on:
   push:
@@ -99,11 +47,8 @@ permissions:
 jobs:
   # The check-run context prefix. See the note above before touching this id.
   no-emdash:
-    # Named by the published reference, as its release notes show, and the same one
-    # every shared caller in this repository names, so they move together. cosyte/.github
-    # publishes a reference once and never moves or deletes it, and its releases are
-    # immutable, so the name resolves to one commit; its release note is findable by the
-    # same name.
+    # Pinned to the full commit of a published reference, with its name in the comment. Every
+    # shared caller in this repository names the same one, so they move together.
     uses: cosyte/.github/.github/workflows/gate-no-emdash-install.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     # No more than the scan needs. A called workflow's GITHUB_TOKEN can only be
     # downgraded by its caller, and this gate reads the tree and nothing else.

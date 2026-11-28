@@ -1,7 +1,7 @@
 /**
  * The public claim: what a consumer reads in the README must be what the measurement says.
  *
- * ▶ THIS IS THE CRITERION THE WHOLE PHASE EXISTS FOR. The README used to say every emitted resource
+ * ▶ THIS IS THE CRITERION THE CONFORMANCE MEASUREMENT EXISTS FOR. The README used to say every emitted resource
  * was "validated against `@cosyte/fhir` before it ships", which a reader meets as a conformance
  * claim and which was in fact a minimal internal schema this repository wrote for itself. The
  * sentence is gone, and the number that replaced it is held to the generated result rather than

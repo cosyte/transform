@@ -15,7 +15,7 @@ assembled through the parser tier's own ADT entry point.
 Two facts, both measured against the checkout rather than assumed, decided how much of that shipped.
 
 1. **The IG publishes no FHIR-to-v2 map.** `hl7.fhir.uv.v2mappings` maps v2 **to** FHIR. Every row
-   used in reverse here is therefore the *inverse* of a published row, and an inverse is only usable
+   used in reverse here is therefore the _inverse_ of a published row, and an inverse is only usable
    where the forward row is one-to-one. Several of the rows this package already ships are
    many-to-one: three v2 administrative-sex codes mean `other`, two name types mean `official`, two
    mean `temp`, two address types mean `work`, two mean `postal`, and two result statuses mean
@@ -49,7 +49,7 @@ Two facts, both measured against the checkout rather than assumed, decided how m
    MSH-9.2 verbatim and trimming it would emit something the caller did not ask for.
 
 4. **The refusal codes live in `ISSUE_CODES`, not `FATAL_CODES`.** The split between the two
-   registries is structural in this package: a `FatalCode` is the type carried by a *thrown* error,
+   registries is structural in this package: a `FatalCode` is the type carried by a _thrown_ error,
    while `TransformIssue.code` is typed `IssueCode` and `ISSUE_REGISTRY` is exhaustive over
    `ISSUE_CODES`. Since nothing here throws, every reverse refusal is returned, so it is an
    `ISSUE_CODES` addition. Keying them under `FATAL_CODES` would have meant widening
@@ -58,8 +58,8 @@ Two facts, both measured against the checkout rather than assumed, decided how m
 
 5. **Emit whole messages, and verify only that they parse back.** Each shape returns the complete
    message (`buildMessage(...).addSegment(...)`), never a bare segment, which the parser would
-   fatally reject for having no leading `MSH`. The property suite asserts *parses back under
-   `parseHL7` without a fatal error*, and that MSH-9 carries the caller's trigger verbatim. It does
+   fatally reject for having no leading `MSH`. The property suite asserts _parses back under
+   `parseHL7` without a fatal error_, and that MSH-9 carries the caller's trigger verbatim. It does
    **not** assert, and no shipped text claims, that a message transformed to FHIR and back equals the
    original: this direction is lossy by construction.
 

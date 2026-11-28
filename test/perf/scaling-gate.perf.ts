@@ -66,9 +66,9 @@ import {
 const namingSystem = createNamingSystem(AUTHORITIES);
 
 /**
- * The fixtures are sized for room over the gate's 4 ms phase floor, not to clear it: one runner can
- * be twice as fast as another on the same code, and a phase under the floor skips, which this file
- * counts as a failure. Each axis's clean base phase is aimed at 12 ms or more on the fastest runner
+ * The fixtures are sized for room over the gate's 4 ms floor on a timing, not to clear it: one runner can
+ * be twice as fast as another on the same code, and a timing under the floor skips, which this file
+ * counts as a failure. Each axis's clean base timing is aimed at 12 ms or more on the fastest runner
  * measured (about 20 ms on a typical one), and {@link MIN_BASE_PHASE_MS} holds every axis to 8 ms, so
  * a fixture that drifts toward the floor fails here first, with its numbers. Only input counts grow;
  * the floor, the ceiling and the repetitions are the shared contract's.
@@ -214,14 +214,14 @@ function print(line: string): void {
 }
 
 /**
- * The least a clean base phase may measure, in milliseconds: twice the shared contract's 4 ms floor,
+ * The least a clean base timing may measure, in milliseconds: twice the shared contract's 4 ms floor,
  * so an axis whose fixture drifts toward the floor fails here, by name, before it starts skipping.
  */
 const MIN_BASE_PHASE_MS = 8;
 
 /**
  * A skip is not a pass: a gate that could not measure says so here, rather than reading green. Each
- * axis's ratio and both phase times are printed on a pass too, so every run's headroom is on record.
+ * axis's ratio and both timings are printed on a pass too, so every run's headroom is on record.
  */
 function expectMeasured(report: ReturnType<typeof scalingGate>): void {
   for (const axis of [report.count, report.size]) {

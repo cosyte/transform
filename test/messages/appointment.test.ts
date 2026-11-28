@@ -41,7 +41,7 @@ function appointment(result: TransformResult): unknown {
 const MSH = "MSH|^~\\&|S|SF|R|RF|20260721143000-0500||SIU^S12^SIU_S12|MSG1|P|2.5.1";
 const PID = "PID|1||MRN1^^^HOSP^MR||Appt^Amy^^^^^L||19900101|F";
 
-describe("SIU_S12 → Appointment (Phase 5)", () => {
+describe("SIU_S12 → Appointment", () => {
   it("assembles an Appointment from SCH/AIS/PID, grounded on the IG segment maps", () => {
     const result = toFhirSeq([
       MSH,

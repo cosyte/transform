@@ -45,8 +45,10 @@ import { createNamingSystem } from "@cosyte/transform";
 
 const registry = createNamingSystem();
 
-registry.resolveAssigningAuthority({ universalId: "2.16.840.1.113883.19.5", universalIdType: "ISO" }); // => "urn:oid:2.16.840.1.113883.19.5"
-registry.resolveAssigningAuthority({ universalId: "6A2F41A3-C54C-4E1B-9C11-6B1A7F5F2E10", universalIdType: "UUID" }); // => "urn:uuid:6a2f41a3-c54c-4e1b-9c11-6b1a7f5f2e10"
+const iso = { universalId: "2.16.840.1.113883.19.5", universalIdType: "ISO" };
+const uuid = { universalId: "6A2F41A3-C54C-4E1B-9C11-6B1A7F5F2E10", universalIdType: "UUID" };
+registry.resolveAssigningAuthority(iso); // => "urn:oid:2.16.840.1.113883.19.5"
+registry.resolveAssigningAuthority(uuid); // => "urn:uuid:6a2f41a3-c54c-4e1b-9c11-6b1a7f5f2e10"
 registry.resolveAssigningAuthority({ namespaceId: "HOSPMRN" }); // => undefined
 registry.resolveAssigningAuthority({ universalId: "2.16.840.1.113883.19.5" }); // => undefined
 ```

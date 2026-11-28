@@ -365,7 +365,7 @@ function shapeViolation(text: string): string | undefined {
  * The header block of the archived half: from its heading down to its first entry section.
  *
  * The heading is located as a WHOLE LINE, not with `indexOf`. A changeset summary may quote
- * it (this slice's own probe does), and a quoted copy inside a release section sits above the
+ * it (this file's own probe does), and a quoted copy inside a release section sits above the
  * real heading, so a substring search would slice a few characters out of generated output and
  * the future-tense guard below would silently stop reading the preamble it exists to protect.
  * A whole-line match cannot collide: `getReleaseLine` prefixes the first line of every summary
@@ -416,10 +416,10 @@ describe("changelog generation is on", () => {
     expect(pkg.files ?? []).toContain("CHANGELOG.md");
   });
 
-  it("leaves the release's Prettier pass on, because this repo's markdown IS Prettier-managed", () => {
-    // The discriminator, derived from this repo rather than inherited from a sibling: there is
-    // no `.prettierignore` at all, and the `format` globs take root markdown, so `CHANGELOG.md` is
-    // inside this repo's own formatting gate. A repo whose `.prettierignore` lists `*.md` needs
+  it("leaves the release's Prettier pass on, because this repo's markdown IS Prettier-managed", async () => {
+    // The discriminator, derived from this repo rather than inherited from a sibling: the
+    // `format` globs take the whole tree, and `.prettierignore` does not leave `CHANGELOG.md` out,
+    // so it is inside this repo's own formatting gate. A repo whose `.prettierignore` lists `*.md` needs
     // `"prettier": false` instead, because there the pass rewrites published text that was never
     // Prettier-canonical. The two behavioural cases below are what make this a measurement
     // rather than a preference.
@@ -428,9 +428,13 @@ describe("changelog generation is on", () => {
     // setting, and a test that reds on someone writing the default down would be pinning the
     // spelling instead of the behaviour.
     expect(config.prettier).not.toBe(false);
-    expect(existsSync(join(REPO_ROOT, ".prettierignore"))).toBe(false);
+    const ignorePath = join(REPO_ROOT, ".prettierignore");
+    const info = await prettier.getFileInfo(CHANGELOG_PATH, {
+      ...(existsSync(ignorePath) ? { ignorePath } : {}),
+    });
+    expect(info.ignored).toBe(false);
     expect(pkg.scripts?.["format:check"]).toBe("cosyte-process format --check");
-    expect(formatGlobs).toContain("*.{json,md,yml}");
+    expect(formatGlobs).toContain(".");
   });
 
   it("keeps the committed changelog Prettier-canonical, which is what makes leaving it on safe", async () => {
@@ -582,7 +586,7 @@ describe("the shape that makes generated output land correctly", () => {
       // The wrong-package control. The cases above would all pass on a generator that wrote
       // every changeset it found into every changelog it could reach, and an entry describing
       // a SIBLING's change, inside this package's permanent published tarball, is a worse
-      // defect than the stale preamble this slice removed. `@cosyte/hl7` is the sibling this
+      // defect than a stale preamble. `@cosyte/hl7` is the sibling this
       // package peer-depends on, so it is the name most likely to be typed here by mistake.
       //
       // Changesets refuses the run outright rather than misfiling it: the named package is not
@@ -675,7 +679,8 @@ describe("the shape that makes generated output land correctly", () => {
       await expect(formatCheckAccepts(repaired)).resolves.toBe(true);
       expect(archivedHistory(repaired)).toBe(archivedHistory(changelog));
       expect(pkg.scripts?.["version"] ?? "").toMatch(/&& cosyte-process format$/);
-      expect(formatGlobs).toContain("*.{json,md,yml}");
+      // The whole tree, root markdown included, is inside the `format` globs.
+      expect(formatGlobs).toContain(".");
     },
   );
 

@@ -7,14 +7,16 @@ So **the changeset summary is the changelog entry**. Write it there and do not h
 `CHANGELOG.md`, whose sections above `## Released before this file was generated` are generated
 output.
 
-Add a changeset for every meaningful change:
+Add a changeset for a change to anything in the npm tarball: `src/`, `README.md`, or a
+`package.json` field npm shows. A change to `docs-content/`, tests, CI, or scripts gets none, and an
+empty changeset is never written:
 
 ```bash
 pnpm changeset
 ```
 
-The package is on the 0.1 line. Below 1.0, pick **minor** for a breaking change (renaming or
-removing an export, an option, a result shape or an issue code), which the changeset calls out,
-and **patch** for a fix that changes no emitted value, as the 0.1.0 entry in `CHANGELOG.md`
-promises. The release rules every Cosyte package follows are in the umbrella's
-`plans/standards.md` (ST16 and ST35).
+Every changeset is a **patch**, whatever it carries: a fix, an addition, or a breaking change. A
+change a caller must act on (renaming or removing an export, an option, a result shape, or an
+issue code) adds a paragraph that opens `What a caller must change:` and says what to edit. A
+change that asks nothing of a caller carries no such paragraph. Consumers pin an exact version, so
+the version number does not signal a break: that paragraph does.
