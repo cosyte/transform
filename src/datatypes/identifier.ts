@@ -15,13 +15,13 @@
  * @packageDocumentation
  */
 
-import type { CX } from "@cosyte/hl7";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type CX } from "@cosyte/hl7";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { V2_0203_SYSTEM } from "../terminology/naming-system.js";
 import { arr, object, text } from "./build.js";
 

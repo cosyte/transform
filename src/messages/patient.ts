@@ -45,7 +45,7 @@
  * @packageDocumentation
  */
 
-import type { Field, Patient, Segment } from "@cosyte/hl7";
+import { type Field, type Patient, type Segment } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirIdentifier } from "../datatypes/identifier.js";
@@ -55,8 +55,8 @@ import { toFhirDateTime } from "../datatypes/datetime.js";
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { viewTimestampIssues } from "./view-timestamp.js";
 
 /**
@@ -204,6 +204,8 @@ function listOrUndefined(items: readonly FhirComplex[]): FhirNode | undefined {
  * import { parseHL7 } from "@cosyte/hl7";
  * // const { value } = buildPatient(parseHL7(raw).patient!, { namingSystem: createNamingSystem() });
  * ```
+ *
+ * @internal
  */
 export function buildPatient(
   patient: Patient,

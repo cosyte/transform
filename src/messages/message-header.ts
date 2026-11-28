@@ -18,12 +18,12 @@
  * @packageDocumentation
  */
 
-import type { Meta } from "@cosyte/hl7";
+import { type Meta } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
+import { type ConvertResult } from "../diagnostics/result.js";
 import { coding, dataAbsent, reference } from "./reference.js";
 
 /** HL7 v2 Table 0003 (Event Type) canonical system: the `MessageHeader.eventCoding` code system. */
@@ -40,6 +40,8 @@ const V2_0003_SYSTEM = "http://terminology.hl7.org/CodeSystem/v2-0003";
  * import { parseHL7 } from "@cosyte/hl7";
  * // const { value } = buildMessageHeader(parseHL7(raw).meta, ["urn:uuid:1-2-3"]);
  * ```
+ *
+ * @internal
  */
 export function buildMessageHeader(
   meta: Meta,

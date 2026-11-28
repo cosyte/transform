@@ -33,15 +33,15 @@
  * @packageDocumentation
  */
 
-import type { Segment } from "@cosyte/hl7";
+import { type Segment } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { orderIdentifier, reference } from "./reference.js";
 
 /** The HL7 v2 Table 0074 (Diagnostic Service Section ID) canonical system: `DiagnosticReport.category`. */
@@ -86,6 +86,8 @@ export const DIAGNOSTIC_REPORT_STATUS_MAP: Readonly<Record<string, string>> = Ob
  * // const obr = parseHL7(raw).segments("OBR")[0];
  * // const { value } = buildDiagnosticReport(obr!, ["urn:uuid:obs1"], "urn:uuid:pat", undefined, {});
  * ```
+ *
+ * @internal
  */
 export function buildDiagnosticReport(
   obr: Segment,

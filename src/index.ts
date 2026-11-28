@@ -49,26 +49,26 @@ export const VERSION: string = "0.2.5";
 
 // ── The diagnostic channel (the fail-safe rule, materialized) ──────────────────────────────────
 export { ISSUE_CODES, FATAL_CODES } from "./diagnostics/codes.js";
-export type { IssueCode, FatalCode } from "./diagnostics/codes.js";
+export { type IssueCode, type FatalCode } from "./diagnostics/codes.js";
 export { issue, fhirIssueTypeFor, ISSUE_REGISTRY } from "./diagnostics/issue.js";
-export type { TransformIssue, TransformSeverity } from "./diagnostics/issue.js";
-export type { ConvertResult } from "./diagnostics/result.js";
+export { type TransformIssue, type TransformSeverity } from "./diagnostics/issue.js";
+export { type ConvertResult } from "./diagnostics/result.js";
 export { toOperationOutcome, TRANSFORM_ISSUE_SYSTEM } from "./diagnostics/operation-outcome.js";
 
 // ── The transform context + the NamingSystem resolver ──────────────────────────────────────────
-export type { TransformContext, TransformOptions } from "./terminology/context.js";
+export { type TransformContext, type TransformOptions } from "./terminology/context.js";
 export {
   createNamingSystem,
   DEFAULT_V2_CODE_SYSTEMS,
   V2_0203_SYSTEM,
 } from "./terminology/naming-system.js";
-export type { NamingSystemRegistry, NamingSystemSeed } from "./terminology/naming-system.js";
+export { type NamingSystemRegistry, type NamingSystemSeed } from "./terminology/naming-system.js";
 
 // ── The six safety-critical datatype converters ────────────────────────────────────────────────
 export { toFhirDateTime } from "./datatypes/datetime.js";
 export { toFhirIdentifier } from "./datatypes/identifier.js";
 export { toFhirCodeableConcept } from "./datatypes/codeable-concept.js";
-export type { CodedElement } from "./datatypes/codeable-concept.js";
+export { type CodedElement } from "./datatypes/codeable-concept.js";
 export { toFhirHumanName, NAME_USE_MAP } from "./datatypes/human-name.js";
 export { toFhirAddress, ADDRESS_USE_MAP, ADDRESS_TYPE_MAP } from "./datatypes/address.js";
 export { toFhirQuantity } from "./datatypes/quantity.js";
@@ -80,7 +80,7 @@ export {
   IG_MAPPED_ORU_TRIGGERS,
   IG_MAPPED_ORDER_TRIGGERS,
 } from "./messages/to-fhir.js";
-export type { TransformResult } from "./messages/to-fhir.js";
+export { type TransformResult } from "./messages/to-fhir.js";
 export { ADMINISTRATIVE_GENDER_MAP } from "./messages/patient.js";
 export { ENCOUNTER_CLASS_V3_MAP, ENCOUNTER_STATUS_MAP } from "./messages/encounter.js";
 
@@ -109,7 +109,7 @@ export {
   isWellFormedSegmentName,
   segmentOccurrenceLocation,
 } from "./messages/segment-completeness.js";
-export type { SegmentOccurrence } from "./messages/segment-completeness.js";
+export { type SegmentOccurrence } from "./messages/segment-completeness.js";
 export {
   IG_MAPPED_SEGMENT_NAMES,
   IG_SEGMENT_MAPS_PUBLISHED,
@@ -137,7 +137,7 @@ export {
   carriesLegacyOnsetDate,
   collectAllergies,
 } from "./messages/allergy-intolerance.js";
-export type { AllergyBuildOptions } from "./messages/allergy-intolerance.js";
+export { type AllergyBuildOptions } from "./messages/allergy-intolerance.js";
 
 // ── Message-level assembly: DG1 → Condition, PR1 → Procedure, IN1 → Coverage ─────────────────────
 export {
@@ -166,7 +166,7 @@ export {
 } from "./messages/coverage.js";
 export { emitEncounterDiagnosis, withEncounterDiagnosis } from "./messages/encounter.js";
 export { toFhirEntityIdentifier, withCodeableText } from "./messages/reference.js";
-export type { EntityIdentifier } from "./messages/reference.js";
+export { type EntityIdentifier } from "./messages/reference.js";
 
 // ── Terminology value translation: the $translate-shaped ConceptMap engine + maps ────────────────
 export {
@@ -197,12 +197,12 @@ export {
   ALLERGY_INTOLERANCE_TYPE_SYSTEM,
   ALLERGY_INTOLERANCE_CRITICALITY_SYSTEM,
 } from "./terminology/concept-map.js";
-export type { CodedTarget, CodedValueMap } from "./terminology/concept-map.js";
+export { type CodedTarget, type CodedValueMap } from "./terminology/concept-map.js";
 export { SERVICE_REQUEST_PRIORITY_MAP } from "./messages/service-request.js";
 
 // ── The reverse direction: FHIR → a narrow, explicitly-scoped v2 message subset ──────────────────
 export { toV2Patient, GENDER_TO_V2, NAME_USE_TO_V2, ADDRESS_USE_TO_V2 } from "./reverse/patient.js";
 export { toV2Observation, OBSERVATION_STATUS_TO_V2 } from "./reverse/observation.js";
 export { invertCodeMap } from "./reverse/v2.js";
-export type { ReverseOptions } from "./reverse/coding.js";
-export type { ReverseResult } from "./reverse/message.js";
+export { type ReverseOptions } from "./reverse/coding.js";
+export { type ReverseResult } from "./reverse/message.js";

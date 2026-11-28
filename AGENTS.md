@@ -50,6 +50,7 @@ pnpm check:claude-card
 pnpm check:catalog
 pnpm check:process
 pnpm check:docs-content
+pnpm check:docs-reference
 # no-emdash and no-internal-refs
 pnpm check:no-emdash
 pnpm check:no-internal-refs
@@ -58,6 +59,11 @@ pnpm check:no-internal-refs
 ## Rules
 
 - Explanation of how something works belongs in `docs-content/`, not in this file.
+- After a change to an export or its TSDoc, run `pnpm docs:reference` and commit the pages in
+  `docs-content/api/` with it: `pnpm check:docs-reference` fails on a stale page.
+- After an intended change to the export surface, run `pnpm build` and then
+  `pnpm api-surface --write`, and commit `release/public-api.json` with it: a test fails when a
+  fresh build differs from the record.
 - Synthetic data only: real patient data never enters this repository, in a fixture, a test, an
   example, an issue, or a log. Declare each synthetic identifier a fixture uses in
   `scripts/phi-allow-list.txt`, in the same commit as the fixture.

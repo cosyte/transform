@@ -14,7 +14,7 @@
 
 import { PUBLISHED_MESSAGE_NAMES } from "./corpus.js";
 import { pairKey, type ClaimsRegister } from "./claims.js";
-import type { ConformanceResult, MessageResult } from "./harness.js";
+import { type ConformanceResult, type MessageResult } from "./harness.js";
 
 /** One reason a run fails. */
 export interface CheckFailure {

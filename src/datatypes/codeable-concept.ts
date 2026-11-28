@@ -19,13 +19,13 @@
  * @packageDocumentation
  */
 
-import type { CWE } from "@cosyte/hl7";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type CWE } from "@cosyte/hl7";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { arr, object, text } from "./build.js";
 
 /** The subset of CWE fields a CE also provides, so `toFhirCodeableConcept` accepts both. */
@@ -42,7 +42,11 @@ export type CodedElement = Pick<
   | "originalText"
 >;
 
-/** The four inputs to {@link buildCoding}, one CWE/CE coding triplet (code, display, system, version). */
+/**
+ * The four inputs to {@link buildCoding}, one CWE/CE coding triplet (code, display, system, version).
+ *
+ * @internal
+ */
 export interface CodingParts {
   readonly code: string | undefined;
   readonly display: string | undefined;
@@ -70,6 +74,8 @@ export interface CodingParts {
  * //     { namingSystem: createNamingSystem() }, "CWE.1", "CWE.3", issues,
  * //   );
  * ```
+ *
+ * @internal
  */
 export function buildCoding(
   parts: CodingParts,
