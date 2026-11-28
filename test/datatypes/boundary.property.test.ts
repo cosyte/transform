@@ -10,6 +10,8 @@
  */
 
 import { describe, it, expect } from "vitest";
+
+import { assertProperty } from "@cosyte/test-utils";
 import fc from "fast-check";
 import { parseDtm, type CWE, type CX, type HD, type NM, type XAD, type XPN } from "@cosyte/hl7";
 import { primitive } from "@cosyte/fhir";
@@ -101,7 +103,8 @@ describe("datatype boundary: fail-safe, value-free, validates", () => {
       ),
       fc.string({ maxLength: 16 }).map((s) => SENTINEL + s),
     );
-    fc.assert(
+    assertProperty(
+      "toFhirDateTime never throws and never fabricates a zone",
       fc.property(
         tsArb,
         fc.option(fc.integer({ min: -720, max: 840 }), { nil: undefined }),
@@ -135,7 +138,8 @@ describe("datatype boundary: fail-safe, value-free, validates", () => {
         assigningAgencyOrDepartment: optStr,
       })
       .map((r) => compact<CX>(r));
-    fc.assert(
+    assertProperty(
+      "toFhirIdentifier never synthesizes a system and stays value-free",
       fc.property(cxArb, (cx) => {
         const { value, issues } = guard(() => toFhirIdentifier(cx, ctx));
         assertIssues(issues);
@@ -159,7 +163,8 @@ describe("datatype boundary: fail-safe, value-free, validates", () => {
         originalText: optStr,
       })
       .map((r) => compact<CWE>(r));
-    fc.assert(
+    assertProperty(
+      "toFhirCodeableConcept preserves codes and never invents a system",
       fc.property(cweArb, (cwe) => {
         const { value, issues } = guard(() => toFhirCodeableConcept(cwe, ctx));
         assertIssues(issues);
@@ -186,7 +191,8 @@ describe("datatype boundary: fail-safe, value-free, validates", () => {
         expirationDate: optStr,
       })
       .map((r) => compact<XPN>(r));
-    fc.assert(
+    assertProperty(
+      "toFhirHumanName never guesses a name-use",
       fc.property(xpnArb, (xpn) => {
         const { value, issues } = guard(() => toFhirHumanName(xpn));
         assertIssues(issues);
@@ -212,7 +218,8 @@ describe("datatype boundary: fail-safe, value-free, validates", () => {
         countyParishCode: optStr,
       })
       .map((r) => compact<XAD>(r));
-    fc.assert(
+    assertProperty(
+      "toFhirAddress never guesses use/type",
       fc.property(xadArb, (xad) => {
         const { value, issues } = guard(() => toFhirAddress(xad));
         assertIssues(issues);
@@ -247,7 +254,8 @@ describe("datatype boundary: fail-safe, value-free, validates", () => {
         nameOfCodingSystem: mnemonic,
       })
       .map((r) => compact<CWE>(r));
-    fc.assert(
+    assertProperty(
+      "toFhirQuantity carries magnitude exactly and never fabricates a UCUM code",
       fc.property(nmArb, unitArb, (nm, units) => {
         const { value, issues } = guard(() => toFhirQuantity(nm, units, ctx));
         assertIssues(issues);

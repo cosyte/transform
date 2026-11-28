@@ -14,6 +14,8 @@
  */
 
 import { describe, it, expect } from "vitest";
+
+import { assertProperty } from "@cosyte/test-utils";
 import fc from "fast-check";
 import { parseHL7, Hl7ParseError } from "@cosyte/hl7";
 import { parseResource } from "@cosyte/fhir";
@@ -70,7 +72,8 @@ describe("reverse boundary: fail-safe, value-free, parses back, trigger verbatim
       birthDate: fc.constantFrom("1980-01-15", "1980-01", "1980", "PHIZZ", "1980-01-15T10:00:00Z"),
       city: optToken,
     });
-    fc.assert(
+    assertProperty(
+      "never throws and holds every invariant over arbitrary Patient resources",
       fc.property(arb, (p) => {
         const resource = parseResource(
           JSON.stringify({
@@ -108,7 +111,8 @@ describe("reverse boundary: fail-safe, value-free, parses back, trigger verbatim
       flag: fc.constantFrom("H", "ZZ", "PHIZZ", ""),
       effective: fc.constantFrom("2026-01-02T10:15:00-05:00", "2026-01-02", "PHIZZ"),
     });
-    fc.assert(
+    assertProperty(
+      "never throws and holds every invariant over arbitrary Observation resources",
       fc.property(arb, fc.boolean(), (p, coded) => {
         const value = coded
           ? { valueCodeableConcept: { coding: [{ system: p.system, code: p.code }] } }
@@ -146,7 +150,8 @@ describe("reverse boundary: fail-safe, value-free, parses back, trigger verbatim
 
   it("never throws, and never emits, on a hostile resourceType or an unusable trigger", () => {
     const hostileType = fc.stringMatching(/^[A-Za-z0-9]{0,12}$/).map((s) => SENTINEL + s);
-    fc.assert(
+    assertProperty(
+      "never throws, and never emits, on a hostile resourceType or an unusable trigger",
       fc.property(hostileType, fc.constantFrom("", "   ", "A^28", "A 28", "A28"), (type, trig) => {
         const resource = parseResource(
           JSON.stringify({ resourceType: type, gender: "female" }),

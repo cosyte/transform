@@ -27,7 +27,7 @@ a diagnostic.
 | Conformance run | FHIR that the pinned R4 4.0.1 definitions or the US Core 9.0.0 profiles reject, over the guide's own published test messages; the committed result must match a live run | whether the right v2 field reached the right element; value sets that need a terminology server ([Conformance](./conformance.md)) |
 | Upstream probes | a change in what `@cosyte/hl7` exports that this package depends on or has decided around | behavior of the parser that no probe calls |
 | Coverage gate | code no test runs: lines, branches, functions and statements, held at a floor overall and for each source folder | a test that runs code without checking what it returns |
-| Mutation testing | a test that runs code but would not notice it changing | not set up on this package yet; the numbers below say "not measured" until it is |
+| Mutation testing | a test that runs code but would not notice it changing: StrykerJS changes the source one small edit at a time and the suite must fail on each | an edit StrykerJS does not make, and code in `scripts/` or the docs samples, which the mutation run leaves out |
 | Doc samples | a sample on these pages that no longer matches the code: every TypeScript sample is compiled against the built package's types and run against the built package, its `// =>` values checked, and every link between pages resolved | prose that is wrong beside a sample that is right |
 | Examples | a program under `examples/` that stops working against the built package: each one checks its own output | anything the examples do not exercise |
 | Package checks | a broken published package: the type declarations checked for both module systems, and the build imported as ESM and required as CommonJS | a runtime other than Node.js |
@@ -37,11 +37,16 @@ a diagnostic.
 
 - **Unit tests, property tests, baselines, the conformance check, upstream probes and doc samples**
   run in one Vitest suite on every pull request, on every push to `main` and every night, on
-  Node.js 22, 24 and 26.
-- **Property tests** run a fixed number of cases per property, from a fresh random seed each run,
-  so each night explores inputs the last one did not. A failure prints the seed that replays it.
-  The `FUZZ_RUNS` variable raises the count for a local run.
-- **The coverage gate** runs with the suite, and a floor that is not met fails the pull request.
+  Node.js 22, 24 and 26, on Linux, Windows and macOS, and again under Bun and Deno on Linux.
+- **Property tests** run through the shared runner in `@cosyte/test-utils`: 300 cases per property
+  on a pull request, from a fresh random seed each run, and 10,000 cases every night. A failure
+  prints the seed and path that replay it.
+- **The coverage gate** runs with the suite, and a floor that is not met fails the pull request. On
+  a pull request every changed line that coverage counts must also have run, and no floor in
+  `quality-floor.json` may be lowered or removed.
+- **Mutation testing** runs on a pull request over the source files it changed, and every mutant in
+  a changed line must be killed. The whole source is mutated twice a week, and a release refuses to
+  publish when that run is red or more than 8 days old.
 - **Examples and package checks** run in CI on every pull request.
 - **The PHI scan** runs as a pre-commit hook on the staged files, and in CI on every tracked file.
 
@@ -52,8 +57,14 @@ pnpm install --frozen-lockfile
 pnpm test                    # unit, property, baseline, conformance and doc-sample tests
 pnpm test:coverage           # the same suite with the coverage gate
 
+pnpm quality:check --base origin/main  # every changed line ran, and no floor dropped
+
 # The property tests alone, with more cases each:
-FUZZ_RUNS=1000 pnpm exec vitest run test/messages/property.test.ts test/reverse/property.test.ts test/datatypes/boundary.property.test.ts
+COSYTE_PROPERTY_RUNS=10000 pnpm test:property
+
+# Mutation testing, over what a change touched and over the whole source:
+pnpm mutate changed --base origin/main && pnpm quality:mutation --base origin/main
+pnpm mutate:full
 
 pnpm run conformance         # regenerate the conformance report from a live run
 pnpm phi-scan                # the PHI scan over the repository
