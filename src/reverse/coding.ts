@@ -15,8 +15,8 @@
  * @packageDocumentation
  */
 
-import type { BuildMessageInit } from "@cosyte/hl7";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type BuildMessageInit } from "@cosyte/hl7";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
@@ -61,7 +61,11 @@ export interface ReverseOptions {
   readonly envelope?: Omit<BuildMessageInit, "type">;
 }
 
-/** The resolved, inverted lookups one conversion runs against. */
+/**
+ * The resolved, inverted lookups one conversion runs against.
+ *
+ * @internal
+ */
 export interface ReverseContext {
   /** The v2 Table 0396 mnemonic for a canonical system URI, or `undefined` when unresolvable. */
   readonly mnemonicFor: (system: string) => string | undefined;
@@ -136,6 +140,8 @@ function mnemonicsFor(
  * // reverseContext({ codeSystems: { LOCAL: "http://example.org/cs" } }).mnemonicFor("http://loinc.org")
  * // => "LN"
  * ```
+ *
+ * @internal
  */
 export function reverseContext(options: ReverseOptions = {}): ReverseContext {
   const mnemonics = mnemonicsFor(options.codeSystems);
@@ -196,6 +202,8 @@ function readCoding(
  * // codeableToCwe(observationCode, ctx, "OBX.3", "Observation.code", issues)
  * // => ["789-8", "Hemoglobin", "LN"]
  * ```
+ *
+ * @internal
  */
 export function codeableToCwe(
   concept: FhirComplex,
@@ -252,6 +260,8 @@ export function codeableToCwe(
  * ```ts
  * // codeInSystem(identifierType, V2_0203_SYSTEM, "CX.5", "Identifier.type", issues) -> "MR"
  * ```
+ *
+ * @internal
  */
 export function codeInSystem(
   concept: FhirComplex,

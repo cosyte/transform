@@ -112,7 +112,7 @@ import {
   TIMING_EVENT_VALUE_MAP,
   V2_0335_SYSTEM,
 } from "../terminology/concept-map.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type TransformContext } from "../terminology/context.js";
 
 /**
  * FHIR R4's `UnitsOfTime` value set: the **required** binding on `Timing.repeat.periodUnit`. RPT.6
@@ -125,6 +125,8 @@ import type { TransformContext } from "../terminology/context.js";
  * // UNITS_OF_TIME.has("h");   // true  -> RPT.6 "h" reaches Timing.repeat.periodUnit
  * // UNITS_OF_TIME.has("hr");  // false -> refused, never translated to "h"
  * ```
+ *
+ * @internal
  */
 export const UNITS_OF_TIME: ReadonlySet<string> = Object.freeze(
   new Set(["s", "min", "h", "d", "wk", "mo", "a"]),
@@ -145,6 +147,8 @@ const HL70335_MNEMONICS: ReadonlySet<string> = Object.freeze(new Set(["HL70335",
  * ```ts
  * // const reading = readTq1(group.tq1s, "MedicationRequest", ctx);
  * ```
+ *
+ * @internal
  */
 export type Tq1Target = "MedicationRequest" | "ServiceRequest";
 
@@ -157,6 +161,8 @@ export type Tq1Target = "MedicationRequest" | "ServiceRequest";
  * ```ts
  * // const { timing, issues, contributes } = readTq1(tq1s, "ServiceRequest", ctx);
  * ```
+ *
+ * @internal
  */
 export interface Tq1Reading {
   /** The FHIR `Timing` node, or `undefined` when the TQ1 grounded none or the schedule was refused. */
@@ -248,6 +254,8 @@ function subcomponent(rep: RawRepetition, component: number, sub: number): strin
  * ```ts
  * // restoreStructuralEmpties("2 tabs", field.repetitions, enc); // "2 tabs^"
  * ```
+ *
+ * @internal
  */
 export function restoreStructuralEmpties(
   text: string,
@@ -392,6 +400,8 @@ const EXPRESSIBLE_RPT_COMPONENTS: ReadonlySet<number> = Object.freeze(new Set([1
  * // endPrecedesStart("2026-07-21T10:00:00-05:00", "2026-07-21T09:00:00-05:00");   // true
  * // endPrecedesStart("2026-07-21T10:00:00-05:00", "2026-07-21");                  // false (same day)
  * ```
+ *
+ * @internal
  */
 export function endPrecedesStart(start: string, end: string): boolean {
   const zoned = (v: string): number | undefined => {
@@ -672,6 +682,8 @@ function nothing(issues: readonly TransformIssue[]): Tq1Reading {
  * // const tq1s = parseHL7(raw).allSegments().filter((s) => s.type === "TQ1");
  * // const { timing, issues } = readTq1(tq1s, "MedicationRequest", {});
  * ```
+ *
+ * @internal
  */
 export function readTq1(
   tq1s: readonly Segment[],
@@ -788,6 +800,8 @@ export function readTq1(
  * ```ts
  * // escapeXml('take <2 & "rest"'); // 'take &lt;2 &amp; &quot;rest&quot;'
  * ```
+ *
+ * @internal
  */
 export function escapeXml(value: string): string {
   return value
@@ -809,6 +823,8 @@ export function escapeXml(value: string): string {
  * ```ts
  * // narrative("with food"); // Narrative { status: "additional", div: "<div ...>with food</div>" }
  * ```
+ *
+ * @internal
  */
 export function narrative(value: string): FhirComplex {
   return complex([

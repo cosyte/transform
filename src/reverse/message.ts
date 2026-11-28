@@ -30,8 +30,8 @@ import { isComplex, resourceType, type FhirComplex, type FhirNode } from "@cosyt
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { ReverseContext } from "./coding.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type ReverseContext } from "./coding.js";
 import { segmentFields } from "./v2.js";
 
 /**
@@ -97,6 +97,8 @@ const BARE_TRIGGER = /^[^\s|^~\\&\r\n]+$/;
  * ```ts
  * // hasTrigger("A28", issues) -> true;  hasTrigger("", issues) -> false + one issue
  * ```
+ *
+ * @internal
  */
 export function hasTrigger(trigger: string, issues: TransformIssue[]): boolean {
   if (!isNonEmptyString(trigger)) {
@@ -124,6 +126,8 @@ export function hasTrigger(trigger: string, issues: TransformIssue[]): boolean {
  * ```ts
  * // readResource(node, "Patient", "PID", issues) -> the Patient node, or undefined + one issue
  * ```
+ *
+ * @internal
  */
 export function readResource(
   input: FhirNode,
@@ -165,6 +169,8 @@ export function readResource(
  * // flagUnmapped(patient, PATIENT_MAPPED, PATIENT_UNMAPPED, "Patient", "PID", issues)
  * // -> one TRANSFORM_NO_V2_TARGET per populated element outside PATIENT_MAPPED
  * ```
+ *
+ * @internal
  */
 export function flagUnmapped(
   resource: FhirComplex,
@@ -224,6 +230,8 @@ export function flagUnmapped(
  * ```ts
  * // { position: 3, location: "PID.3", fhirPath: "Patient.identifier" }
  * ```
+ *
+ * @internal
  */
 export interface RequiredV2Field {
   /** The 1-based HL7 field position within the segment (`3` is the third field). */
@@ -243,6 +251,8 @@ export interface RequiredV2Field {
  * ```ts
  * // { messageCode: "ADT", segment: "PID", resourceName: "Patient", required: PID_REQUIRED }
  * ```
+ *
+ * @internal
  */
 export interface ReverseShape {
   /** The fixed MSH-9.1 message code (`"ADT"`, `"ORU"`). */
@@ -281,6 +291,8 @@ export interface ReverseShape {
  * // emitMessage(PATIENT_SHAPE, "A28", fields, ctx, issues) returns a v2 message of type
  * // ADT^A28 with an MSH segment followed by a PID segment
  * ```
+ *
+ * @internal
  */
 export function emitMessage(
   shape: ReverseShape,

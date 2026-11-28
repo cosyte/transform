@@ -51,8 +51,8 @@ import { toFhirDateTime } from "../datatypes/datetime.js";
 import { toFhirIdentifier } from "../datatypes/identifier.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { orderIdentifier } from "./reference.js";
 
 /**

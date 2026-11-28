@@ -21,8 +21,8 @@
  * @packageDocumentation
  */
 
-import type { FhirComplex, FhirNode } from "@cosyte/fhir";
-import type { RawField } from "@cosyte/hl7";
+import { type FhirComplex, type FhirNode } from "@cosyte/fhir";
+import { type RawField } from "@cosyte/hl7";
 
 import { ADDRESS_USE_MAP } from "../datatypes/address.js";
 import { NAME_USE_MAP } from "../datatypes/human-name.js";

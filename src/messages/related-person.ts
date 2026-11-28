@@ -16,7 +16,7 @@
  * @packageDocumentation
  */
 
-import type { NextOfKin } from "@cosyte/hl7";
+import { type NextOfKin } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirHumanName } from "../datatypes/human-name.js";
@@ -24,8 +24,8 @@ import { toFhirAddress } from "../datatypes/address.js";
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { reference } from "./reference.js";
 
 /**
@@ -42,6 +42,8 @@ import { reference } from "./reference.js";
  * import { parseHL7 } from "@cosyte/hl7";
  * // const { value } = buildRelatedPerson(parseHL7(raw).nextOfKin()[0], "urn:uuid:1-2-3", {}, 0);
  * ```
+ *
+ * @internal
  */
 export function buildRelatedPerson(
   nk1: NextOfKin,

@@ -8,7 +8,11 @@
 
 import { complex, list, primitive, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
-/** A `(name, value)` pair for {@link object}; a `undefined` value is dropped. */
+/**
+ * A `(name, value)` pair for {@link object}; a `undefined` value is dropped.
+ *
+ * @internal
+ */
 export type Field = readonly [name: string, value: FhirNode | undefined];
 
 /**
@@ -19,6 +23,8 @@ export type Field = readonly [name: string, value: FhirNode | undefined];
  * ```ts
  * // text("MA") -> a FHIR primitive; text("") and text(undefined) -> undefined
  * ```
+ *
+ * @internal
  */
 export function text(value: string | undefined): FhirNode | undefined {
   return value === undefined || value === "" ? undefined : primitive(value);
@@ -32,6 +38,8 @@ export function text(value: string | undefined): FhirNode | undefined {
  * ```ts
  * // arr([text("Jane"), text(undefined)]) -> a list of one item
  * ```
+ *
+ * @internal
  */
 export function arr(items: readonly (FhirNode | undefined)[]): FhirNode | undefined {
   const present = items.filter((i): i is FhirNode => i !== undefined);
@@ -47,6 +55,8 @@ export function arr(items: readonly (FhirNode | undefined)[]): FhirNode | undefi
  * ```ts
  * // object([["city", text("Boston")], ["state", text(undefined)]]) -> a complex with one property
  * ```
+ *
+ * @internal
  */
 export function object(fields: readonly Field[]): FhirComplex | undefined {
   const props = fields

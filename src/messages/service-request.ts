@@ -63,17 +63,17 @@
  * @packageDocumentation
  */
 
-import type { Segment } from "@cosyte/hl7";
+import { type Segment } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { orderIdentifier, reference } from "./reference.js";
-import type { Tq1Reading } from "./tq1-timing.js";
+import { type Tq1Reading } from "./tq1-timing.js";
 
 /**
  * HL7 v2 Table 0119 (Order Control Codes) → FHIR `request-status` (`ServiceRequest.status`), per the
@@ -152,6 +152,8 @@ function fieldValue(seg: Segment | undefined, index: number): string {
  * // const obr = parseHL7(raw).segments("OBR")[0];
  * // const { value } = buildServiceRequest(orc, obr, undefined, "urn:uuid:pat", undefined, {});
  * ```
+ *
+ * @internal
  */
 export function buildServiceRequest(
   orc: Segment | undefined,

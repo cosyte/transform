@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CWE } from "@cosyte/hl7";
+import { type CWE } from "@cosyte/hl7";
 import { getProperty, isList, isComplex, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import {

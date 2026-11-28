@@ -35,7 +35,7 @@
  * @packageDocumentation
  */
 
-import type { Hl7Message, Segment } from "@cosyte/hl7";
+import { type Hl7Message, type Segment } from "@cosyte/hl7";
 import {
   complex,
   primitive,
@@ -50,7 +50,7 @@ import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
 import { createNamingSystem } from "../terminology/naming-system.js";
-import type { TransformContext, TransformOptions } from "../terminology/context.js";
+import { type TransformContext, type TransformOptions } from "../terminology/context.js";
 import { collectAllergies, emitAllergyIntolerance } from "./allergy-intolerance.js";
 import { buildAppointment, collectAppointment } from "./appointment.js";
 import { buildCondition, collectDiagnoses, deferredDiagnosisIssues } from "./condition.js";

@@ -25,8 +25,8 @@
  * @packageDocumentation
  */
 
-import type { FhirComplex, FhirNode } from "@cosyte/fhir";
-import type { RawField } from "@cosyte/hl7";
+import { type FhirComplex, type FhirNode } from "@cosyte/fhir";
+import { type RawField } from "@cosyte/hl7";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";

@@ -38,6 +38,8 @@ function itemsOf(node: FhirNode | undefined): readonly FhirNode[] {
  * ```ts
  * // at(patientNode, "birthDate") -> the birthDate primitive node, or undefined
  * ```
+ *
+ * @internal
  */
 export function at(node: FhirComplex, name: string): FhirNode | undefined {
   return getProperty(node, name);
@@ -55,6 +57,8 @@ export function at(node: FhirComplex, name: string): FhirNode | undefined {
  * ```ts
  * // readString(at(name, "family"), "PID.5.1", "Patient.name.family", issues) -> "Public"
  * ```
+ *
+ * @internal
  */
 export function readString(
   node: FhirNode | undefined,
@@ -82,6 +86,8 @@ export function readString(
  * ```ts
  * // readStrings(at(name, "given"), "PID.5.2", "Patient.name.given", issues) -> ["Jane"]
  * ```
+ *
+ * @internal
  */
 export function readStrings(
   node: FhirNode | undefined,
@@ -109,6 +115,8 @@ export function readStrings(
  * ```ts
  * // readComplexes(at(patient, "name"), "PID.5", "Patient.name", issues) -> [HumanName, ...]
  * ```
+ *
+ * @internal
  */
 export function readComplexes(
   node: FhirNode | undefined,
@@ -137,6 +145,8 @@ export function readComplexes(
  * ```ts
  * // readNumberText(at(quantity, "value"), "OBX.5", "Observation.valueQuantity.value", issues) -> "120.50"
  * ```
+ *
+ * @internal
  */
 export function readNumberText(
   node: FhirNode | undefined,
