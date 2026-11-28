@@ -413,6 +413,10 @@ const OVERRIDE_LOG_PATH = join(REPO_ROOT, "phi-scan-overrides.md");
  * FHIR inputs, the same inputs the scaling gates under `test/perf` use, so the
  * walk reads it on every run too.
  *
+ * `release` holds the committed export-surface record (`release/public-api.json`), which names
+ * exports and types and carries no message content; the walk reads it like every other tracked
+ * file.
+ *
  * `.claude` holds the agent settings file that enables the Cosyte crew bundles. It
  * carries no message content, and the walk reads it like every other tracked
  * file rather than excusing it.
