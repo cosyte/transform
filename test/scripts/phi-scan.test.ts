@@ -99,6 +99,40 @@ function scan(name: string, content: string): RunResult {
   return runScanner([path]);
 }
 
+// ---------------------------------------------------------------------------
+// What a finding prints
+// ---------------------------------------------------------------------------
+//
+// A finding names the place and the rule, and never the text it matched. The
+// scan runs in CI, and a finding that quoted its match would put a second copy
+// of a patient value in the log. So the cases below pin a finding by its whole
+// line, and a line that carries anything but the locator and the rule fails.
+
+/** The rule each detector reports, as the scanner prints it. */
+const SSN_RULE = "dashed SSN pattern";
+const EMAIL_RULE = "email with non-test domain";
+const NAME_RULE = "person name not declared synthetic in the allow-list";
+const DOB_RULE = "date of birth not declared synthetic in the allow-list";
+const ID_RULE = "patient / member identifier not declared synthetic in the allow-list";
+const SSN_ID_RULE = "social security number not declared synthetic in the allow-list";
+const ADDRESS_RULE = "address component not declared synthetic in the allow-list";
+const PHONE_RULE = "telephone number not declared synthetic in the allow-list";
+
+/** One finding as the report prints it, without its indent: the locator and the rule. */
+const finding = (locator: string, rule: string): string => `segment=${locator} (${rule})`;
+
+/** The two findings the floor raises on `SYNTHETIC_PHI`. */
+const SSN_FINDING = finding("(ssn)", SSN_RULE);
+const EMAIL_FINDING = finding("(email)", EMAIL_RULE);
+
+/** Every finding of a run, in the order printed, without its indent. */
+function findings(stderr: string): string[] {
+  return stderr
+    .split("\n")
+    .filter((line) => line.startsWith("  segment="))
+    .map((line) => line.trim());
+}
+
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "phi-scan-"));
 });
@@ -111,14 +145,14 @@ describe("phi-scan starter: the cross-cutting floor catches SSN + email", () => 
   it("catches a dashed SSN (exit 1)", () => {
     const r = scan("ssn.txt", `patient ssn ${SSN} on file\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(SSN);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
     expect(r.stderr).toMatch(/dashed SSN/);
   });
 
   it("catches an email at a non-test domain (exit 1)", () => {
     const r = scan("email.txt", `contact ${REAL_EMAIL} for records\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(REAL_EMAIL);
+    expect(findings(r.stderr)).toContain(EMAIL_FINDING);
     expect(r.stderr).toMatch(/non-test domain/);
   });
 });
@@ -173,7 +207,7 @@ function writeOverrideLog(root: string, paths: string[]): void {
 describe("phi-scan: a logged --allow-fixture is recorded and refused, never honoured", () => {
   it("reads and reports the target it did NOT withdraw, then exits 2 (not 0, not 1)", () => {
     // The graded shape exactly: two named targets, one of them withdrawn by a
-    // LOGGED bypass. The violator's hit text still has to reach the output, or
+    // LOGGED bypass. The violator's finding still has to reach the output, or
     // the refusal could be one that arrived before anything was read.
     const root = makeRepo();
     writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
@@ -183,7 +217,7 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
     const r = runIn(root, ["src/violator.ts", "src/decoy.ts", "--allow-fixture", "src/decoy.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("src/violator.ts");
-    expect(r.stderr).toContain(SSN);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
     expect(r.stderr).toContain("src/decoy.ts");
     expect(r.stderr).toMatch(/recorded and refused/);
     expect(r.stdout).not.toMatch(/OK/);
@@ -219,13 +253,13 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
     // The staged violator was still read and still reported: the refusal comes
     // after the scan, never instead of it.
     expect(r.stderr).toContain("src/violator.ts");
-    expect(r.stderr).toContain(SSN);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
   });
 
   it("the UNLOGGED refusal still fires first, before any target is read", () => {
     // Not made redundant by the refusal above: the log entry is the audit trail,
     // so an unlogged bypass must not get to read a corpus first. Observed rather
-    // than read off the message: the violator's text is absent from the output.
+    // than read off the message: the run reports no finding at all.
     const root = makeRepo();
     writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
     writeFileSync(join(root, "src", "decoy.ts"), "export const a = 1;\n");
@@ -234,7 +268,7 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
     const r = runIn(root, ["src/violator.ts", "src/decoy.ts", "--allow-fixture", "src/decoy.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/phi-scan-overrides\.md/);
-    expect(r.stderr).not.toContain(SSN);
+    expect(findings(r.stderr)).toEqual([]);
     // The instruction it gives has to disclose where it leads: an entry in the
     // override log is the mandatory audit trail and NOT a pass, so a caller who
     // follows this message verbatim meets the second refusal and the same exit
@@ -258,7 +292,7 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
     const hits = runIn(root, ["src/violator.ts", "src/decoy.ts"]);
     expect(hits.code, `stderr: ${hits.stderr}`).toBe(1);
     expect(hits.stderr).toContain("src/violator.ts");
-    expect(hits.stderr).toContain(SSN);
+    expect(findings(hits.stderr)).toContain(SSN_FINDING);
   });
 
   it("CONTROL: the all-mode sweep and the --staged hook are untouched by this rule", () => {
@@ -322,6 +356,9 @@ const PHI_TOKENS = [
 
 function expectNoPhi(stderr: string): void {
   for (const t of PHI_TOKENS) expect(stderr).not.toContain(t);
+  // A finding prints no token, so the tokens above cannot show that a refused
+  // entry was read after all. A finding line can, and none may be here.
+  expect(findings(stderr)).toEqual([]);
 }
 
 function git(cwd: string, args: string[]): void {
@@ -375,8 +412,8 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
     writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(SSN);
-    expect(r.stderr).toContain(PAYLOAD_EMAIL);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
+    expect(findings(r.stderr)).toContain(EMAIL_FINDING);
   });
 
   it("a repo with no link and no violator scans clean (exit 0)", () => {
@@ -461,7 +498,7 @@ describe("phi-scan: the all-mode walk refuses a non-regular entry", () => {
     const rr = runIn(regular, []);
     expect(rr.code, `stderr: ${rr.stderr}`).toBe(1);
     expect(rr.stderr).toContain("src/notes.md");
-    expect(rr.stderr).toContain(SSN);
+    expect(findings(rr.stderr)).toContain(SSN_FINDING);
   });
 
   it("has no extension scope of its own: a link at a non-.ts path is refused too", () => {
@@ -556,7 +593,7 @@ describe("phi-scan: the named-path route refuses a non-regular path it is handed
     writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
     const hit = runIn(root, ["src/violator.ts"]);
     expect(hit.code, `stderr: ${hit.stderr}`).toBe(1);
-    expect(hit.stderr).toContain(SSN);
+    expect(findings(hit.stderr)).toContain(SSN_FINDING);
 
     const missing = runIn(root, ["src/nope.ts"]);
     expect(missing.code).toBe(2);
@@ -629,7 +666,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
 
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(SSN);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
   });
 
   it("refuses a staged gitlink under a scanned prefix (exit 2)", () => {
@@ -659,7 +696,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("src/violator.ts");
-    expect(r.stderr).toContain(SSN);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
   });
 
   it("reads every record of a multi-file stage, not just the first", () => {
@@ -936,7 +973,7 @@ describe("phi-scan: --staged widened by union, and it exempts nothing", () => {
     // The named-path route reads it, and reports what it finds.
     const named = runIn(root, ["vendor/sibling.tgz"]);
     expect(named.code, `stderr: ${named.stderr}`).toBe(1);
-    expect(named.stderr).toContain(SSN);
+    expect(findings(named.stderr)).toContain(SSN_FINDING);
 
     // And the reconciliation refuses over it, naming it: nothing excuses it.
     const all = runIn(root, []);
@@ -1018,7 +1055,7 @@ describe("phi-scan: the --staged route enumerates a staged rename", () => {
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("src/payload.ts");
-    expect(r.stderr).toContain(SSN);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
   });
 
   it("holds whatever the caller's rename/copy detection is configured to", () => {
@@ -1073,7 +1110,7 @@ describe("phi-scan: the --staged route enumerates a staged rename", () => {
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("src/violator.ts");
-    expect(r.stderr).toContain(SSN);
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
   });
 });
 
@@ -1150,24 +1187,23 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("PID-5");
-    expect(r.stderr).toContain(PAYLOAD_FAMILY);
+    expect(findings(r.stderr)).toContain(finding("PID-5", NAME_RULE));
   });
 
   it("catches a DATE OF BIRTH in PID-7, and normalizes a zoned TS to its 8 digits", () => {
     const r = scan("dob.ts", `const P = "${pid(`1||||A^B||${PAYLOAD_DOB_V2}143000-0500|F`)}";\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("PID-7");
-    expect(r.stderr).toContain(PAYLOAD_DOB_V2);
+    expect(findings(r.stderr)).toContain(finding("PID-7", DOB_RULE));
   });
 
   it("catches an MRN in PID-3, reading CX-1 and not the assigning authority or type", () => {
     const r = scan("mrn.ts", `const P = "${pid(`1||${PAYLOAD_MRN}^^^HOSP^MR`)}";\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("PID-3");
-    expect(r.stderr).toContain(PAYLOAD_MRN);
-    // HOSP (CX-4) and MR (CX-5) are not identifiers and must not be reported.
-    expect(r.stderr).not.toContain('value="HOSP"');
-    expect(r.stderr).not.toContain('value="MR"');
+    // HOSP (CX-4) and MR (CX-5) are not identifiers and must not be reported:
+    // the field carries one identifier, so it raises one finding and no more.
+    expect(findings(r.stderr)).toEqual([finding("PID-3", ID_RULE)]);
   });
 
   it("names an SS-typed identifier as an SSN, which the dashed-SSN floor cannot see", () => {
@@ -1194,7 +1230,7 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("PID-11");
     expect(r.stderr).toContain("PID-13");
-    expect(r.stderr).toContain(street);
+    expect(findings(r.stderr)).toContain(finding("PID-11", ADDRESS_RULE));
   });
 
   it("reads NK1, GT1 and IN1 too, not PID alone", () => {
@@ -1223,7 +1259,10 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("PID-5");
     // The comment after the literal is outside the segment: it is not a field.
-    expect(r.stderr).not.toContain(PAYLOAD_MRN);
+    // Both name components report and nothing else does, which holds only if
+    // the given name ends at the closing quote. Read past it, the given name
+    // runs on into the code and is no longer a name the pass recognizes.
+    expect(findings(r.stderr)).toEqual([finding("PID-5", NAME_RULE), finding("PID-5", NAME_RULE)]);
   });
 
   it("NEGATIVE CONTROL: an allow-listed fixture line is clean, so the pass is not a blind regex", () => {
@@ -1243,8 +1282,8 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
     // the docblock warns about. Component positions and a name charset keep
     // name-type codes (`L`, `ZZ`) and prefixes (`Mrs.`) out.
     const r = scan("coded.ts", `const P = "PID|1||||A^B^^^Mrs.^^L||19900101|F";\n`);
-    expect(r.stderr).not.toContain('value="L"');
-    expect(r.stderr).not.toContain('value="Mrs."');
+    // Neither the prefix nor the name-type code is reported: nothing in PID-5 is.
+    expect(r.stderr).not.toContain("segment=PID-5 ");
   });
 
   it("NEGATIVE CONTROL against the WRONG standard: an X12 NM1 segment is not an HL7 one", () => {
@@ -1298,7 +1337,7 @@ describe("phi-scan: the EMAIL allow-list entry, and exactly how far it reaches",
     writeFileSync(join(root, "src", "contact.ts"), `// ${MAILBOX}\nexport const a = 1;\n`);
     const r = runIn(root, ["src/contact.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(MAILBOX);
+    expect(findings(r.stderr)).toContain(EMAIL_FINDING);
   });
 
   it("does NOT clear a DIFFERENT mailbox at the same domain (it is not a domain entry)", () => {
@@ -1308,7 +1347,7 @@ describe("phi-scan: the EMAIL allow-list entry, and exactly how far it reaches",
     writeFileSync(join(root, "package.json"), `{ "author": "${other}" }\n`);
     const r = runIn(root, ["package.json"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(other);
+    expect(findings(r.stderr)).toContain(EMAIL_FINDING);
   });
 
   it("IS ROUTE-BLIND within that file, and that reach is pinned rather than assumed", () => {
@@ -1350,8 +1389,8 @@ describe("phi-scan: the HL7 pass sees names it cannot spell, and messages in one
     const vietnamese = ["Nguy", "ễn"].join("");
     const r = scan("nonascii.ts", `const m = "PID|1||||${accented}^${vietnamese}";\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(accented);
-    expect(r.stderr).toContain(vietnamese);
+    // Both names report: one finding each, and nothing else in the file.
+    expect(findings(r.stderr)).toEqual([finding("PID-5", NAME_RULE), finding("PID-5", NAME_RULE)]);
     // Non-vacuity: a DIGIT string in the same component is still not a name.
     const coded = scan("coded-name.ts", `const m = "PID|1||||125677006^^^^^^ZZ";\n`);
     expect(coded.code, `stderr: ${coded.stderr}`).toBe(0);
@@ -1388,8 +1427,15 @@ describe("phi-scan: the HL7 pass sees names it cannot spell, and messages in one
     expect(r.stderr).toContain("NK1-2");
     expect(r.stderr).toContain("NK1-4");
     // The field numbering is the half that breaks silently: without bounding on
-    // the escape, the next-of-kin's relationship code is reported as PID-11.
-    expect(r.stderr).not.toContain('segment=PID-11 value="SPO"');
+    // the escape, the next-of-kin's relationship code is reported as PID-11. A
+    // finding names no value, so the message that shows it is one whose PID
+    // stops at PID-8. Read on past the escape, its PID-11 would be that code,
+    // and a finding would name PID-11.
+    const shortPid = `PID|1||||${family}^${given}|||F`;
+    const short = scan("escaped-short.ts", `const msg = "${shortPid}\\r${nk1}";\n`);
+    expect(short.code, `stderr: ${short.stderr}`).toBe(1);
+    expect(findings(short.stderr)).toContain(finding("NK1-4", ADDRESS_RULE));
+    expect(short.stderr).not.toContain("segment=PID-11 ");
   });
 
   it("does NOT read IN1-17 as a telephone field: v2.5.1 defines it as a relationship code", () => {
@@ -1623,5 +1669,69 @@ describe("phi-scan: the coverage claim is POSITIVE, and this is what makes it ch
     expect(cut.stderr).toContain("PID-3");
     expect(cut.stderr).not.toContain("PID-5");
     expect(cut.stderr).not.toContain("PID-7");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A finding names the place and the rule, never the matched text
+// ---------------------------------------------------------------------------
+//
+// The scan runs in CI, and the log of a public repository's CI is readable from
+// outside it. A finding that quoted its match would copy the one thing this
+// gate exists to catch, a real patient value, into that log. So a finding
+// prints where the value is and which rule fired, and nothing of the value.
+
+describe("phi-scan: a finding names the place and the rule, never the matched text", () => {
+  it("prints no matched token on stdout or stderr, whichever rule fired", () => {
+    // One invented token per finding, none of them declared in the allow-list,
+    // so every one is matched and every one could have been printed.
+    const undashed = ["555", "44", "3210"].join("");
+    const street = ["9", "Nowhere", "Terrace"].join(" ");
+    const city = ["Spring", "field"].join("");
+    const phone = ["617", "0000"].join("-");
+    const ids = `${PAYLOAD_MRN}^^^HOSP^MR~${undashed}^^^SSA^SS`;
+    const name = `${PAYLOAD_FAMILY}^${PAYLOAD_GIVEN}`;
+    const addr = `${street}^^${city}^ZZ^99999`;
+    const pid = `PID|1||${ids}||${name}||${PAYLOAD_DOB_V2}|F|||${addr}||${phone}`;
+    const r = scan("no-token.ts", `// ${SSN} ${REAL_EMAIL}\nconst P = "${pid}";\n`);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+
+    // The whole output, both streams. Compared without case, and the telephone
+    // number on its digits as well, so a token echoed in the form the scanner
+    // normalizes it to would count.
+    const output = `${r.stdout}${r.stderr}`.toLowerCase();
+    const tokens = [
+      SSN,
+      REAL_EMAIL,
+      PAYLOAD_FAMILY,
+      PAYLOAD_GIVEN,
+      PAYLOAD_DOB_V2,
+      PAYLOAD_MRN,
+      undashed,
+      street,
+      city,
+      phone,
+      phone.replace(/\D+/g, ""),
+    ];
+    for (const token of tokens) expect(output).not.toContain(token.toLowerCase());
+
+    // Non-vacuity: the file is named, all eight rules fired, ten findings for
+    // the ten tokens, and each line is the locator and the rule with nothing
+    // else on it. Sorted, because the order the passes run in is not part of
+    // the claim.
+    expect(r.stderr).toMatch(/^\[phi-scan\] HIT: .*no-token\.ts$/m);
+    const expected = [
+      SSN_FINDING,
+      EMAIL_FINDING,
+      finding("PID-5", NAME_RULE),
+      finding("PID-5", NAME_RULE),
+      finding("PID-7", DOB_RULE),
+      finding("PID-3", ID_RULE),
+      finding("PID-3", SSN_ID_RULE),
+      finding("PID-11", ADDRESS_RULE),
+      finding("PID-11", ADDRESS_RULE),
+      finding("PID-13", PHONE_RULE),
+    ];
+    expect(findings(r.stderr).sort()).toEqual(expected.sort());
   });
 });

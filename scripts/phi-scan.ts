@@ -484,10 +484,14 @@ const RECONCILE_EXEMPT: ReadonlySet<string> = new Set<string>();
 // Types
 // ---------------------------------------------------------------------------
 
+/**
+ * One finding: the place and the rule that fired. It has no field for the text
+ * that matched, so no report can print one. The scan runs in CI, and a finding
+ * that quoted its match would put a second copy of a patient value in the log.
+ */
 interface Hit {
   path: string;
   segment: string; // locator (e.g. "(ssn)" / "(email)" or your field id)
-  value: string;
   reason: string;
 }
 
@@ -1240,9 +1244,10 @@ function buildTargetsForStaged(): Target[] {
 // ---------------------------------------------------------------------------
 
 function scanCommonShapes(path: string, content: string, allow: AllowList, hits: Hit[]): void {
-  // Dashed SSN anywhere (a dashed \d{3}-\d{2}-\d{4} is always a hit).
-  for (const m of content.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) {
-    hits.push({ path, segment: "(ssn)", value: m[0], reason: "dashed SSN pattern" });
+  // Dashed SSN anywhere (a dashed \d{3}-\d{2}-\d{4} is always a hit). One hit
+  // per match, and the match itself is not kept.
+  for (const _match of content.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) {
+    hits.push({ path, segment: "(ssn)", reason: "dashed SSN pattern" });
   }
   // Emails whose domain is not an allow-listed reserved / test domain, and whose
   // full address is not itself allow-listed. The address check is the narrower
@@ -1252,7 +1257,7 @@ function scanCommonShapes(path: string, content: string, allow: AllowList, hits:
     const domain = (m[1] ?? "").toLowerCase();
     if (allow.emailDomains.has(domain)) continue;
     if (allow.emails.has(emailKey(path, m[0]))) continue;
-    hits.push({ path, segment: "(email)", value: m[0], reason: "email with non-test domain" });
+    hits.push({ path, segment: "(email)", reason: "email with non-test domain" });
   }
 }
 
@@ -1425,7 +1430,7 @@ function checkNameField(ctx: SegmentContext, index: number, field: string): void
       const token = firstSubcomponent(c);
       if (!looksLikeNameToken(token)) continue;
       if (ctx.allow.names.has(token.toUpperCase())) continue;
-      ctx.hit(index, token, "person name not declared synthetic in the allow-list");
+      ctx.hit(index, "person name not declared synthetic in the allow-list");
     }
   }
 }
@@ -1435,7 +1440,7 @@ function checkDobField(ctx: SegmentContext, index: number, field: string): void 
   const m = /^(\d{8})/.exec(field.trim());
   if (m?.[1] === undefined) return;
   if (ctx.allow.dobs.has(m[1])) return;
-  ctx.hit(index, m[1], "date of birth not declared synthetic in the allow-list");
+  ctx.hit(index, "date of birth not declared synthetic in the allow-list");
 }
 
 function checkIdField(ctx: SegmentContext, index: number, field: string): void {
@@ -1452,7 +1457,7 @@ function checkIdField(ctx: SegmentContext, index: number, field: string): void {
       typeCode === "SS" || /^\d{9}$/.test(value)
         ? "social security number not declared synthetic in the allow-list"
         : "patient / member identifier not declared synthetic in the allow-list";
-    ctx.hit(index, value, reason);
+    ctx.hit(index, reason);
   }
 }
 
@@ -1466,7 +1471,7 @@ function checkAddressField(ctx: SegmentContext, index: number, field: string): v
       const value = firstSubcomponent(c).trim();
       if (value.length === 0) continue;
       if (ctx.allow.addresses.has(value.toUpperCase())) continue;
-      ctx.hit(index, value, "address component not declared synthetic in the allow-list");
+      ctx.hit(index, "address component not declared synthetic in the allow-list");
     }
   }
 }
@@ -1478,14 +1483,15 @@ function checkPhoneField(ctx: SegmentContext, index: number, field: string): voi
       const digits = digitsOf(c);
       if (digits.length < 4) continue;
       if (ctx.allow.phones.has(digits)) continue;
-      ctx.hit(index, c.trim(), "telephone number not declared synthetic in the allow-list");
+      ctx.hit(index, "telephone number not declared synthetic in the allow-list");
     }
   }
 }
 
 interface SegmentContext {
   allow: AllowList;
-  hit: (fieldIndex: number, value: string, reason: string) => void;
+  /** Raise a finding on a field. A check hands over the rule, never the value it read. */
+  hit: (fieldIndex: number, reason: string) => void;
 }
 
 /**
@@ -1516,8 +1522,8 @@ function scanHl7Segments(path: string, content: string, allow: AllowList, hits: 
 
     const ctx: SegmentContext = {
       allow,
-      hit: (fieldIndex, value, reason) => {
-        hits.push({ path, segment: `${id}-${String(fieldIndex)}`, value, reason });
+      hit: (fieldIndex, reason) => {
+        hits.push({ path, segment: `${id}-${String(fieldIndex)}`, reason });
       },
     };
 
@@ -1589,9 +1595,7 @@ function report(hits: Hit[], announceClean: boolean): void {
   for (const [path, group] of byPath) {
     process.stderr.write(`[phi-scan] HIT: ${path}\n`);
     for (const h of group) {
-      process.stderr.write(
-        `  segment=${h.segment} value=${JSON.stringify(h.value)} (${h.reason})\n`,
-      );
+      process.stderr.write(`  segment=${h.segment} (${h.reason})\n`);
     }
   }
   process.stderr.write(
