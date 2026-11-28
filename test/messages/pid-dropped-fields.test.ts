@@ -119,21 +119,21 @@ describe("PID fields with no conversion raise TRANSFORM_ELEMENT_DROPPED", () => 
 
 describe("dropped telecom is reported at the field it came from", () => {
   it("a PID-13 home phone is reported at PID.13", () => {
-    expect(drops([MSH_ADT_A01, pid({ 13: "555-1234" })])).toEqual([
+    expect(drops([MSH_ADT_A01, pid({ 13: "555-0134" })])).toEqual([
       "TRANSFORM_ELEMENT_DROPPED@PID.13#Patient.telecom",
     ]);
   });
 
   it("a PID-14 business phone is reported at PID.14, not PID.13", () => {
-    const result = run([MSH_ADT_A01, pid({ 14: "555-9999" })]);
+    const result = run([MSH_ADT_A01, pid({ 14: "555-0199" })]);
     expect(issuesAt(result, "PID.13")).toEqual([]);
-    expect(drops([MSH_ADT_A01, pid({ 14: "555-9999" })])).toEqual([
+    expect(drops([MSH_ADT_A01, pid({ 14: "555-0199" })])).toEqual([
       "TRANSFORM_ELEMENT_DROPPED@PID.14#Patient.telecom",
     ]);
   });
 
   it("both fields valued raise one report each, in field order", () => {
-    expect(drops([MSH_ADT_A01, pid({ 13: "555-1234~555-8473", 14: "555-9999" })])).toEqual([
+    expect(drops([MSH_ADT_A01, pid({ 13: "555-0134~555-0173", 14: "555-0199" })])).toEqual([
       "TRANSFORM_ELEMENT_DROPPED@PID.13#Patient.telecom",
       "TRANSFORM_ELEMENT_DROPPED@PID.14#Patient.telecom",
     ]);

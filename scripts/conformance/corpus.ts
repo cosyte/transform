@@ -62,6 +62,16 @@ export interface AdditionalEscaping {
   readonly reason: string;
 }
 
+/** One line whose telephone numbers this repository replaced with fictional ones, and why. */
+export interface PhoneSubstitution {
+  readonly message: string;
+  /** The 1-based index of the line within the message's published block. */
+  readonly line: number;
+  /** The v2 fields whose numbers were replaced, comma separated (e.g. `PID-13,PID-14`). */
+  readonly fields: string;
+  readonly reason: string;
+}
+
 /** One published message, with the provenance that makes it re-checkable against the page. */
 export interface CorpusMessage {
   readonly name: PublishedMessageName;
@@ -69,7 +79,8 @@ export interface CorpusMessage {
   readonly heading: string;
   /**
    * The page's own lines for this message, between its `<tr>` and the row's close, in the page's own
-   * HTML escaping plus whatever `additionalEscaping` declares. This is the ONE committed form of the
+   * HTML escaping plus whatever `additionalEscaping` declares, with the telephone numbers
+   * `phoneSubstitutions` declares replaced. This is the ONE committed form of the
    * corpus; {@link CorpusMessage.segments} is derived from it on every read, so the two can never
    * drift apart the way two committed copies would.
    */
@@ -95,6 +106,11 @@ export interface Corpus {
   readonly additionalEscaping: {
     readonly reason: string;
     readonly entries: readonly AdditionalEscaping[];
+  };
+  /** The lines whose telephone numbers were replaced. See {@link substituteFictionalPhones}. */
+  readonly phoneSubstitutions: {
+    readonly reason: string;
+    readonly entries: readonly PhoneSubstitution[];
   };
   readonly messages: readonly CorpusMessage[];
 }
@@ -168,6 +184,77 @@ export function escapeForPhiGate(line: string): string {
   return line.replace(DASHED_SSN, (run) =>
     [...run].map((ch) => (/\d/.test(ch) ? `&#${String(ch.codePointAt(0) ?? 0)};` : ch)).join(""),
   );
+}
+
+/**
+ * Each telephone number the page publishes, as the run of the line that carries it, and the
+ * fictional number in the block 555-0100 to 555-0199 this repository writes in its place.
+ *
+ * The guide's numbers are placeholders (its own 555 numbers outside the fictional block, an
+ * unassignable area code, runs of one digit), but our fixtures use the fictional block only, and
+ * the PHI scan's allow-list accepts no telephone number outside it. Each run keeps its shape: the
+ * same components, the same separators, and the same number of digits, so the parse and the
+ * mapping take the same path.
+ */
+export const PHONE_SUBSTITUTIONS: readonly {
+  readonly published: string;
+  readonly fictional: string;
+}[] = [
+  { published: "^555^555-8473", fictional: "^555^555-0173" },
+  { published: "^555^555-1126", fictional: "^555^555-0126" },
+  { published: "(103)144-1441^P^H^^^103^1443441", fictional: "(103)555-0141^P^H^^^103^5550141" },
+  { published: "^999^9999999", fictional: "^999^5550199" },
+  { published: "^888^8888888", fictional: "^888^5550188" },
+  { published: "|555-555-9110|", fictional: "|555-555-0110|" },
+  { published: "^555^5559908^", fictional: "^555^5550108^" },
+  { published: "^323^5555555", fictional: "^323^5550155" },
+  {
+    published: "555-123-4567^BPN^BP^^1^555^1234567",
+    fictional: "555-555-0167^BPN^BP^^1^555^5550167",
+  },
+];
+
+/**
+ * Replace each telephone number {@link PHONE_SUBSTITUTIONS} names with its fictional number.
+ *
+ * ▶ THIS IS AN EDIT OF THE PUBLISHED TEXT, AND IT IS DECLARED. The corpus records every line it
+ * changed under `phoneSubstitutions`, and `corpus-provenance.test.ts` holds the declaration to the
+ * lines: every line that carries a fictional number is declared, no published number is left, and
+ * every telephone number in the corpus is in the fictional block.
+ *
+ * @param line - One published line.
+ * @returns The line with each published telephone number replaced.
+ */
+export function substituteFictionalPhones(line: string): string {
+  let out = line;
+  for (const { published, fictional } of PHONE_SUBSTITUTIONS)
+    out = out.split(published).join(fictional);
+  return out;
+}
+
+/** The reason every `phoneSubstitutions` entry carries. */
+export const PHONE_SUBSTITUTION_REASON =
+  "The guide's telephone numbers are placeholders, but this repository's fixtures use the " +
+  "fictional block 555-0100 to 555-0199 only, so each one is replaced by a number in that block " +
+  "with the same shape (see PHONE_SUBSTITUTIONS in scripts/conformance/corpus.ts).";
+
+/**
+ * The v2 fields of a published line that {@link substituteFictionalPhones} changes, as `SEG-n`
+ * joined by commas, or an empty string when it changes none.
+ *
+ * @param line - One published line.
+ * @returns The changed fields, in field order.
+ */
+export function phoneSubstitutedFields(line: string): string {
+  const fields = line.split("|");
+  const segment = (fields[0] ?? "").replace(/^\s*<br\s*\/?>/i, "");
+  const changed: string[] = [];
+  fields.forEach((field, index) => {
+    if (substituteFictionalPhones(`|${field}|`) !== `|${field}|`) {
+      changed.push(`${segment}-${String(index)}`);
+    }
+  });
+  return changed.join(",");
 }
 
 /**
@@ -377,6 +464,9 @@ export function readCorpus(repoRoot: string, corpusDir: string = CORPUS_DIR): Co
     );
   }
 
+  const phones = parsed["phoneSubstitutions"];
+  const phoneEntries =
+    isRecord(phones) && Array.isArray(phones["entries"]) ? phones["entries"] : [];
   const escaping = parsed["additionalEscaping"];
   const entries =
     isRecord(escaping) && Array.isArray(escaping["entries"]) ? escaping["entries"] : [];
@@ -394,6 +484,15 @@ export function readCorpus(repoRoot: string, corpusDir: string = CORPUS_DIR): Co
         line: typeof e["line"] === "number" ? e["line"] : -1,
         field: asText(e["field"]),
         escaped: asText(e["escaped"]),
+        reason: asText(e["reason"]),
+      })),
+    },
+    phoneSubstitutions: {
+      reason: isRecord(phones) ? asText(phones["reason"]) : "",
+      entries: phoneEntries.filter(isRecord).map((e): PhoneSubstitution => ({
+        message: asText(e["message"]),
+        line: typeof e["line"] === "number" ? e["line"] : -1,
+        fields: asText(e["fields"]),
         reason: asText(e["reason"]),
       })),
     },
