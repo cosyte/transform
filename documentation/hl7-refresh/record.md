@@ -133,20 +133,20 @@ $ diff -u documentation/hl7-refresh/surface-pre-refresh.json \
          documentation/hl7-refresh/surface-post-refresh.json
 ```
 
-| capability | how `transform` uses it | check | command |
-|---|---|---|---|
-| Message parsing (`parseHL7`) | every message-level test and the whole corpus enter through it | 128 members parse to the same result, refusals included | the capture diff above |
-| Parse refusal (`Hl7ParseError`) | `test/reverse/property.test.ts` asserts the never-throw boundary; the malformed and empty classes land here | both refusal messages byte-identical, and asserted value-free | `pnpm exec vitest run test/messages/malformed-classes.test.ts` |
-| Message metadata (`Meta`: `messageCode`, `triggerEvent`, `controlId`, `timestamp`, `sendingApp`, `sendingFacility`, `receivingApp`, `receivingFacility`) | `src/messages/message-header.ts`, `to-fhir.ts` dispatch | `MessageHeader` and `Bundle.identifier`/`timestamp` unchanged on every fixture | the capture diff above |
-| Typed patient view (`Patient`) | `src/messages/patient.ts` | `Patient` resources unchanged | the capture diff above |
-| Typed visit view (`Visit`) | `src/messages/encounter.ts` | `Encounter` resources unchanged | the capture diff above |
-| Typed next-of-kin view (`NextOfKin`) | `src/messages/related-person.ts` | `RelatedPerson` resources unchanged | the capture diff above |
-| Raw segment traversal (`Hl7Message.allSegments`, `Segment.type`, `Segment.field(n)`) | `src/messages/oru.ts`, `orders.ts`, `immunization.ts`, `appointment.ts`, `document-reference.ts`, `observation.ts` | ORU, order, VXU, SIU and MDM graphs unchanged | the capture diff above |
-| Field traversal (`Field.raw`, `Field.repetitions`, `Field.components`) | `src/messages/observation.ts`, `orders.ts` | `Observation.value[x]`, repetitions and components unchanged | the capture diff above |
-| Composite datatype views (`CWE`, `CX`, `HD`, `NM`, `TS`, `XAD`, `XPN`) | the six datatype converters in `src/datatypes/` plus `src/terminology/naming-system.ts` | converter suites green, and the composite-derived FHIR unchanged on every fixture | `pnpm run test`, plus the capture diff above |
-| Timestamp parsing (`parseDtm`) | `src/messages/appointment.ts`, and `test/datatypes/datetime.test.ts` exercises it directly | `test/datatypes/datetime.test.ts` green; `Appointment.start`/`end` unchanged | `pnpm exec vitest run test/datatypes/datetime.test.ts` |
-| Message building (`buildMessage`, `BuildMessageInit`, `RawField`) | `src/reverse/message.ts`, `v2.ts`, `patient.ts`, `observation.ts` | the reverse suites are green and every message they build and parse back is a corpus member, so the built wire form is in the capture diff | `pnpm exec vitest run test/reverse` |
-| Delimiter escaping, owned by the serializer | `src/reverse/v2.ts` hands components rather than joined strings | `test/reverse/patient.test.ts` asserts `Do\S\e\F\Public` on the wire | `pnpm exec vitest run test/reverse/patient.test.ts` |
+| capability                                                                                                                                               | how `transform` uses it                                                                                            | check                                                                                                                                      | command                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Message parsing (`parseHL7`)                                                                                                                             | every message-level test and the whole corpus enter through it                                                     | 128 members parse to the same result, refusals included                                                                                    | the capture diff above                                         |
+| Parse refusal (`Hl7ParseError`)                                                                                                                          | `test/reverse/property.test.ts` asserts the never-throw boundary; the malformed and empty classes land here        | both refusal messages byte-identical, and asserted value-free                                                                              | `pnpm exec vitest run test/messages/malformed-classes.test.ts` |
+| Message metadata (`Meta`: `messageCode`, `triggerEvent`, `controlId`, `timestamp`, `sendingApp`, `sendingFacility`, `receivingApp`, `receivingFacility`) | `src/messages/message-header.ts`, `to-fhir.ts` dispatch                                                            | `MessageHeader` and `Bundle.identifier`/`timestamp` unchanged on every fixture                                                             | the capture diff above                                         |
+| Typed patient view (`Patient`)                                                                                                                           | `src/messages/patient.ts`                                                                                          | `Patient` resources unchanged                                                                                                              | the capture diff above                                         |
+| Typed visit view (`Visit`)                                                                                                                               | `src/messages/encounter.ts`                                                                                        | `Encounter` resources unchanged                                                                                                            | the capture diff above                                         |
+| Typed next-of-kin view (`NextOfKin`)                                                                                                                     | `src/messages/related-person.ts`                                                                                   | `RelatedPerson` resources unchanged                                                                                                        | the capture diff above                                         |
+| Raw segment traversal (`Hl7Message.allSegments`, `Segment.type`, `Segment.field(n)`)                                                                     | `src/messages/oru.ts`, `orders.ts`, `immunization.ts`, `appointment.ts`, `document-reference.ts`, `observation.ts` | ORU, order, VXU, SIU and MDM graphs unchanged                                                                                              | the capture diff above                                         |
+| Field traversal (`Field.raw`, `Field.repetitions`, `Field.components`)                                                                                   | `src/messages/observation.ts`, `orders.ts`                                                                         | `Observation.value[x]`, repetitions and components unchanged                                                                               | the capture diff above                                         |
+| Composite datatype views (`CWE`, `CX`, `HD`, `NM`, `TS`, `XAD`, `XPN`)                                                                                   | the six datatype converters in `src/datatypes/` plus `src/terminology/naming-system.ts`                            | converter suites green, and the composite-derived FHIR unchanged on every fixture                                                          | `pnpm run test`, plus the capture diff above                   |
+| Timestamp parsing (`parseDtm`)                                                                                                                           | `src/messages/appointment.ts`, and `test/datatypes/datetime.test.ts` exercises it directly                         | `test/datatypes/datetime.test.ts` green; `Appointment.start`/`end` unchanged                                                               | `pnpm exec vitest run test/datatypes/datetime.test.ts`         |
+| Message building (`buildMessage`, `BuildMessageInit`, `RawField`)                                                                                        | `src/reverse/message.ts`, `v2.ts`, `patient.ts`, `observation.ts`                                                  | the reverse suites are green and every message they build and parse back is a corpus member, so the built wire form is in the capture diff | `pnpm exec vitest run test/reverse`                            |
+| Delimiter escaping, owned by the serializer                                                                                                              | `src/reverse/v2.ts` hands components rather than joined strings                                                    | `test/reverse/patient.test.ts` asserts `Do\S\e\F\Public` on the wire                                                                       | `pnpm exec vitest run test/reverse/patient.test.ts`            |
 
 **Not used, so not a row.** The mutation API (`@cosyte/hl7` is a parser, builder, mutator and
 serializer; this package mutates nothing, by the immutability guardrail), the ACK, batch, profile,
@@ -179,7 +179,7 @@ The four gate commands were run unchanged at that commit and all exited zero: `p
 
 **Both halves of the corpus, and how each was supplied to the build.**
 
-- *The repository's existing fixtures (124).* Collected mechanically at the baseline commit:
+- _The repository's existing fixtures (124)._ Collected mechanically at the baseline commit:
   ```
   $ pnpm exec tsx scripts/hl7-refresh-collect-corpus.ts
   [hl7-refresh] wrote 124 distinct fixtures to test/_support/hl7-baseline-corpus.json
@@ -189,7 +189,7 @@ The four gate commands were run unchanged at that commit and all exited zero: `p
   final wire form. The file is FROZEN on purpose: some members are messages the reverse path
   serialized, so re-deriving it after the bump would have moved the input as well as the output and
   the comparison would no longer be like for like.
-- *The four authored class inputs.* Written at baseline time, before the bump, in
+- _The four authored class inputs._ Written at baseline time, before the bump, in
   `test/_support/hl7-malformed-classes.ts`, so each has a measured pre-refresh behaviour to compare
   against. They are supplied to the build by the capture harness, which appends them to the frozen
   corpus, and by `test/messages/malformed-classes.test.ts`.
@@ -310,21 +310,21 @@ what the assertion reads, so an assertion still claiming two is now simply false
 **BEFORE:**
 
 ```ts
-    // AND THE SKIP COUNT IS PINNED, NOT MERELY SHAPED. This repository declares
-    // exactly two paths binary, both vendored tarballs. A path exclusion added to
-    // the gate's skip condition raises this number, and a refuter showed that a
-    // shape-only assertion here leaves such an exclusion completely green.
-    expect(r.out).toContain("2 declared binary");
+// AND THE SKIP COUNT IS PINNED, NOT MERELY SHAPED. This repository declares
+// exactly two paths binary, both vendored tarballs. A path exclusion added to
+// the gate's skip condition raises this number, and a refuter showed that a
+// shape-only assertion here leaves such an exclusion completely green.
+expect(r.out).toContain("2 declared binary");
 ```
 
 **AFTER:**
 
 ```ts
-    // AND THE SKIP COUNT IS PINNED, NOT MERELY SHAPED. This repository declares
-    // exactly one path binary, the one vendored tarball left. A path exclusion
-    // added to the gate's skip condition raises this number, and a refuter showed
-    // that a shape-only assertion here leaves such an exclusion completely green.
-    expect(r.out).toContain("1 declared binary");
+// AND THE SKIP COUNT IS PINNED, NOT MERELY SHAPED. This repository declares
+// exactly one path binary, the one vendored tarball left. A path exclusion
+// added to the gate's skip condition raises this number, and a refuter showed
+// that a shape-only assertion here leaves such an exclusion completely green.
+expect(r.out).toContain("1 declared binary");
 ```
 
 **The cause, stated as what it actually is.** The required end state removed the assertion's subject:
@@ -355,17 +355,17 @@ touched.
 
 **The gate commands on the refreshed checkout, after the edit. Every one exits zero.**
 
-| command | result |
-|---|---|
-| `pnpm run build` | exit 0. ESM, CJS and both `.d.ts` outputs built. |
-| `pnpm run typecheck` | exit 0, no diagnostics. |
-| `pnpm run lint` | exit 0 at `--max-warnings=0`. |
-| `pnpm run test` | exit 0. **31 files, 524 tests, 524 passed, 0 failed.** The baseline ran 29 files and 504 tests; the whole increase is the two suites this refresh ADDED. |
-| `pnpm run phi-scan` | exit 0, `[phi-scan] OK: no hits`. |
-| `pnpm run check:no-emdash` | exit 0, banner quoted above. |
-| `pnpm run check:no-internal-refs` | exit 0, 9 public-surface files and 37 source files scanned. |
-| `pnpm run check:agent-notes` | exit 0, 3 files reconciled against `git ls-files` (125 tracked). |
-| `pnpm run format:check` | exit 0, all matched files already Prettier-clean. |
+| command                           | result                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run build`                  | exit 0. ESM, CJS and both `.d.ts` outputs built.                                                                                                         |
+| `pnpm run typecheck`              | exit 0, no diagnostics.                                                                                                                                  |
+| `pnpm run lint`                   | exit 0 at `--max-warnings=0`.                                                                                                                            |
+| `pnpm run test`                   | exit 0. **31 files, 524 tests, 524 passed, 0 failed.** The baseline ran 29 files and 504 tests; the whole increase is the two suites this refresh ADDED. |
+| `pnpm run phi-scan`               | exit 0, `[phi-scan] OK: no hits`.                                                                                                                        |
+| `pnpm run check:no-emdash`        | exit 0, banner quoted above.                                                                                                                             |
+| `pnpm run check:no-internal-refs` | exit 0, 9 public-surface files and 37 source files scanned.                                                                                              |
+| `pnpm run check:agent-notes`      | exit 0, 3 files reconciled against `git ls-files` (125 tracked).                                                                                         |
+| `pnpm run format:check`           | exit 0, all matched files already Prettier-clean.                                                                                                        |
 
 **The comparison was re-verified rather than re-asserted after this edit**, since a green suite is
 not evidence about the compared surface:
@@ -439,12 +439,12 @@ byte-identical before and after.
 refresh in every case, so the "not worse" test is trivially satisfied against a measured baseline
 rather than an assumed one.
 
-| class | the exact input | pre-refresh behaviour, and against which device | after |
-|---|---|---|---|
-| malformed | `MSH\|^~\|A\|B\|C\|D\|20260101\|\|ADT^A01\|M1\|P\|2.5.1` (MSH-2 carries two encoding characters where four are required) | `parseHL7` refuses: `Hl7ParseError`, message `MSH-2 encoding characters must be 4 (v2.1[en]v2.6) or 5 (v2.7+ adds truncation) characters (got 2).` Device 2 in its strongest form: NO FHIR output at all. The message names a field POSITION (`MSH-2`), states the rule, and reports a COUNT (`got 2`); it quotes no field content. | identical |
-| truncated | `MSH\|^~\\&\|A\|B\|C\|D\|20260101\|\|ADT^A01\|M1\|P\|2.5.1` + CR + `PV1\|1\|I\|ICU^101^` (the stream stops part way through PV1-3) | Parses. `toFhir` does not throw. Device 2: `Encounter.location` is ABSENT with `TRANSFORM_ELEMENT_DROPPED` at `PV1.3`, and with no PID the `Encounter.subject` is absent with `TRANSFORM_ELEMENT_DROPPED` at `PID`. What IS emitted (`Encounter.status`, `Encounter.class` IMP from PV1-2) is grounded in the bytes that did arrive. | identical |
-| empty | `""` | `parseHL7` refuses: `Hl7ParseError`, message `Input is empty.` Device 2 in its strongest form: no FHIR output. Nothing to quote and nothing quoted. | identical |
-| wrong-version | `MSH\|^~\\&\|A\|B\|C\|D\|20260101\|\|ADT^A01\|M1\|P\|9.9` (MSH-12 outside the releases this package is grounded on) | Parses. `toFhir` does not throw. A `MessageHeader` is emitted from MSH content and nothing else: no Patient, no Encounter, because an MSH-only message grounds neither. Device 2: `MessageHeader.source.endpoint` absent with `TRANSFORM_REQUIRED_ELEMENT_UNKNOWN` at `MSH.3`, `Bundle.timestamp` absent with `TRANSFORM_ELEMENT_DROPPED` at `MSH.7` (a date-only MSH-7 is not a valid FHIR `instant`). | identical |
+| class         | the exact input                                                                                                                    | pre-refresh behaviour, and against which device                                                                                                                                                                                                                                                                                                                                                         | after     |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| malformed     | `MSH\|^~\|A\|B\|C\|D\|20260101\|\|ADT^A01\|M1\|P\|2.5.1` (MSH-2 carries two encoding characters where four are required)           | `parseHL7` refuses: `Hl7ParseError`, message `MSH-2 encoding characters must be 4 (v2.1[en]v2.6) or 5 (v2.7+ adds truncation) characters (got 2).` Device 2 in its strongest form: NO FHIR output at all. The message names a field POSITION (`MSH-2`), states the rule, and reports a COUNT (`got 2`); it quotes no field content.                                                                     | identical |
+| truncated     | `MSH\|^~\\&\|A\|B\|C\|D\|20260101\|\|ADT^A01\|M1\|P\|2.5.1` + CR + `PV1\|1\|I\|ICU^101^` (the stream stops part way through PV1-3) | Parses. `toFhir` does not throw. Device 2: `Encounter.location` is ABSENT with `TRANSFORM_ELEMENT_DROPPED` at `PV1.3`, and with no PID the `Encounter.subject` is absent with `TRANSFORM_ELEMENT_DROPPED` at `PID`. What IS emitted (`Encounter.status`, `Encounter.class` IMP from PV1-2) is grounded in the bytes that did arrive.                                                                    | identical |
+| empty         | `""`                                                                                                                               | `parseHL7` refuses: `Hl7ParseError`, message `Input is empty.` Device 2 in its strongest form: no FHIR output. Nothing to quote and nothing quoted.                                                                                                                                                                                                                                                     | identical |
+| wrong-version | `MSH\|^~\\&\|A\|B\|C\|D\|20260101\|\|ADT^A01\|M1\|P\|9.9` (MSH-12 outside the releases this package is grounded on)                | Parses. `toFhir` does not throw. A `MessageHeader` is emitted from MSH content and nothing else: no Patient, no Encounter, because an MSH-only message grounds neither. Device 2: `MessageHeader.source.endpoint` absent with `TRANSFORM_REQUIRED_ELEMENT_UNKNOWN` at `MSH.3`, `Bundle.timestamp` absent with `TRANSFORM_ELEMENT_DROPPED` at `MSH.7` (a date-only MSH-7 is not a valid FHIR `instant`). | identical |
 
 **Where the supported version set is declared, and it is prose rather than a data structure.** This
 package reads MSH-12 for nothing: it is carried into `MessageHeader` only through the message type,
@@ -527,9 +527,9 @@ on.
 declare function buildAdt(event: string, init: BuildAdtInit): Hl7Message;
 
 interface BuildAdtInit extends MessageEnvelope {
-  readonly patient: AdtPatient;   // PID content. Required: never fabricated.
-  readonly visit?: AdtVisit;      // PV1 content.
-  readonly event?: AdtEvent;      // EVN content.
+  readonly patient: AdtPatient; // PID content. Required: never fabricated.
+  readonly visit?: AdtVisit; // PV1 content.
+  readonly event?: AdtEvent; // EVN content.
 }
 ```
 

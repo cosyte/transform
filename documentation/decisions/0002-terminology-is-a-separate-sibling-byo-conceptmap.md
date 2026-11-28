@@ -34,13 +34,13 @@ package? And whichever way, what do we ship as **content**?
    site's local codes) are supplied by the consumer, who holds the licenses. On an unmapped code the
    fail-safe holds: preserved + flagged, never coerced.
 
-2. **The terminology *machinery* is a separate sibling, `@cosyte/terminology`**: a planned package
+2. **The terminology _machinery_ is a separate sibling, `@cosyte/terminology`**: a planned package
    that will own the NamingSystem resolver, the `$translate`-shaped ConceptMap engine, and UCUM
    validation, mirroring the FHIR architecture that keeps terminology a swappable service. `transform`
    **consumes** it as a sibling, and **does not build it here.** Whether `@cosyte/terminology`
    becomes its own open-source package is a separate decision, out of scope for this repo.
 
-3. **Until that sibling exists, a *minimal* resolver ships inside `transform` behind a stable
+3. **Until that sibling exists, a _minimal_ resolver ships inside `transform` behind a stable
    interface, for later extraction.** The first release ships exactly that: `createNamingSystem()` returning a
    `NamingSystemRegistry` (HD → `Identifier.system`, v2 mnemonic → canonical URI) seeded only with the
    FHIR-core-fixed systems and the two unambiguous HD auto-derivations. The full HL7 THO crosswalk and
