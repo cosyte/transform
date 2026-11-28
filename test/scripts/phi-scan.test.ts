@@ -1847,7 +1847,10 @@ describe("phi-scan: no spelling of a named path steps around the link refusal", 
     symlinkSync(join("src", "ordinary.ts"), join(root, "--lk"));
     const r = runIn(root, ["--", "--lk"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toContain("a symbolic link");
+    expect(r.stdout).not.toMatch(/OK/);
+    // Under Bun the runtime drops the `--` before the script reads its arguments, so the engine
+    // refuses `--lk` as an unknown flag instead: a refusal either way, never a read.
+    expect(r.stderr).toContain("Bun" in globalThis ? "Unknown flag" : "a symbolic link");
   });
 
   it("CONTROL: the regular file a link points at is still read (exit 0)", () => {
