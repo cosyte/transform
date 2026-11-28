@@ -448,6 +448,7 @@ const WALK_ROOT_NAMES = [
   "docs-content",
   "documentation",
   "examples",
+  "release",
   "scripts",
   "src",
   "test",
