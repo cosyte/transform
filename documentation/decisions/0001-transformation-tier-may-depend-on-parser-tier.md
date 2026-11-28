@@ -3,9 +3,8 @@
 - **Status:** Accepted (2026-07-21)
 - **Scope:** `@cosyte/transform`
 - **Relates to:** the rule of zero third-party runtime dependencies (this repository's `CLAUDE.md`
-  states it for this package), umbrella ADR 0008
-  (vendored-tarball cross-repo consumption until PUB-FLIP), `@cosyte/mllp`'s `@cosyte/hl7` precedent.
-  Proposed in the transform roadmap (`operations/roadmaps/transform.md` §1) as umbrella ADR "0019".
+  states it for this package), the practice of consuming an unpublished sibling as a vendored
+  tarball until it is on npm, and `@cosyte/mllp`'s `@cosyte/hl7` precedent.
 
 ## Context
 
@@ -21,7 +20,7 @@ a **consumer** whose entire reason to exist is to bridge two of them. It takes a
 a one-way, acyclic dependency (`transform → {hl7, fhir}`; neither ever depends back).
 
 Two questions follow: (a) does depending on the parser tier violate the zero-dep supply-chain rule?
-and (b) how do we consume two **unpublished** (`0.0.0`) siblings before PUB-FLIP?
+and (b) how do we consume two **unpublished** (`0.0.0`) siblings before they are on npm?
 
 ## Decision
 
@@ -40,11 +39,11 @@ and (b) how do we consume two **unpublished** (`0.0.0`) siblings before PUB-FLIP
    not count them. A higher layer consuming the lower layers is the point of having layers, and this
    posture must **not** leak back into the parser tier.
 
-3. **Before PUB-FLIP, the unpublished siblings are consumed as vendored `pnpm pack` tarballs at
-   pinned commits** (umbrella ADR 0008), exactly as `@cosyte/mllp` consumes `@cosyte/hl7` today:
+3. **Until they are published to npm, the siblings are consumed as vendored `pnpm pack` tarballs
+   at pinned commits**, exactly as `@cosyte/mllp` consumes `@cosyte/hl7` today:
    `vendor/cosyte-hl7-0.0.0.tgz` + `vendor/cosyte-fhir-0.0.0.tgz`, wired as `file:` devDependencies so
    the transform's own tests build against them. `scripts/vendor-refresh.sh` regenerates them at
-   pinned shas (recorded in that script and the CHANGELOG). At PUB-FLIP these become real npm
+   pinned shas (recorded in that script and the CHANGELOG). Once both are on npm these become real npm
    `peerDependencies` version ranges and the vendored tarballs + devDependency entries are removed.
 
 ## Consequences

@@ -2,13 +2,13 @@
 
 - **Status:** Accepted (2026-08-14)
 - **Scope:** `@cosyte/transform` (`src/reverse`, `toV2Patient`, `toV2Observation`)
-- **Relates to:** transform roadmap (`operations/roadmaps/transform.md` §Phase 7), ADR 0001 (the
-  transformation tier may depend on the parser tier, and does not re-implement it), umbrella ADR 0018
-  (grounded on the published map, never invented).
+- **Relates to:** decision 0001 (the transformation tier may depend on the parser tier, and does not
+  re-implement it), and the rule that every mapping is grounded on the published map, never
+  invented.
 
 ## Context
 
-Phase 7 scoped three reverse (FHIR to v2) shapes: `Patient` to a message carrying a `PID`,
+The reverse direction was scoped as three shapes (FHIR to v2): `Patient` to a message carrying a `PID`,
 `Observation` to a message carrying an `OBX`, and `Patient` + `Encounter` to a **visit-carrying ADT**
 assembled through the parser tier's own ADT entry point.
 
@@ -33,7 +33,7 @@ Two facts, both measured against the checkout rather than assumed, decided how m
    `toV2Patient` and `toV2Observation` ship. The `Patient` + `Encounter` visit-carrying ADT does not:
    the mapping is not the blocker, the entry point is. Hand-assembling a PID + PV1 message-structure
    layout inside `transform` would be this tier re-implementing what the parser tier owns, which
-   inverts ADR 0001's split for no safety gain. Re-measure the vendored parser before picking it up:
+   inverts decision 0001's split for no safety gain. Re-measure the vendored parser before picking it up:
    a later parser release may export it.
 
 2. **Where the inverse is not one-to-one, refuse and flag.** `invertCodeMap` keeps a target only when
