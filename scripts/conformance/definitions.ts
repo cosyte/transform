@@ -23,7 +23,7 @@ import {
   type StructureDefinition,
 } from "@cosyte/fhir";
 
-import type { LoadedPackage } from "./pinned-packages.js";
+import { type LoadedPackage } from "./pinned-packages.js";
 
 /** The canonical URL prefix every base R4 resource definition sits under. */
 export const R4_BASE_PREFIX = "http://hl7.org/fhir/StructureDefinition/";

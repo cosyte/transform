@@ -18,7 +18,7 @@
  */
 
 import { observedPairs } from "./check.js";
-import type { ConformanceResult } from "./harness.js";
+import { type ConformanceResult } from "./harness.js";
 
 function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many;

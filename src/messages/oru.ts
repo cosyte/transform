@@ -24,9 +24,13 @@
  * @packageDocumentation
  */
 
-import type { Hl7Message, Segment } from "@cosyte/hl7";
+import { type Hl7Message, type Segment } from "@cosyte/hl7";
 
-/** One OBX result and the OBSERVATION-group NTE segments beneath it, in document order. */
+/**
+ * One OBX result and the OBSERVATION-group NTE segments beneath it, in document order.
+ *
+ * @internal
+ */
 export interface ObservationEntry {
   /** The OBX segment carrying the result. */
   readonly obx: Segment;
@@ -34,7 +38,11 @@ export interface ObservationEntry {
   readonly notes: readonly Segment[];
 }
 
-/** One ORU report group: an OBR anchor, the OBX results beneath it, and the group's specimens. */
+/**
+ * One ORU report group: an OBR anchor, the OBX results beneath it, and the group's specimens.
+ *
+ * @internal
+ */
 export interface ReportGroup {
   /** The OBR segment anchoring this report. */
   readonly obr: Segment;
@@ -44,7 +52,11 @@ export interface ReportGroup {
   readonly specimens: readonly Segment[];
 }
 
-/** The result of grouping an ORU message: the report groups plus any OBX with no preceding OBR. */
+/**
+ * The result of grouping an ORU message: the report groups plus any OBX with no preceding OBR.
+ *
+ * @internal
+ */
 export interface ReportGrouping {
   /** The OBR-anchored report groups, in document order. */
   readonly groups: readonly ReportGroup[];
@@ -69,6 +81,8 @@ interface MutableGroup {
  * // const { groups } = collectReportGroups(parseHL7(raw));
  * // groups[0]?.obr; groups[0]?.observations.length; groups[0]?.specimens.length;
  * ```
+ *
+ * @internal
  */
 export function collectReportGroups(msg: Hl7Message): ReportGrouping {
   const groups: MutableGroup[] = [];

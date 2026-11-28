@@ -39,15 +39,15 @@
  * @packageDocumentation
  */
 
-import type { Hl7Message, Segment } from "@cosyte/hl7";
+import { type Hl7Message, type Segment } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { reference, toFhirEntityIdentifier, withCodeableText } from "./reference.js";
 
 /**

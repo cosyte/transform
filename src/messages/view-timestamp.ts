@@ -11,7 +11,7 @@
  * @packageDocumentation
  */
 
-import type { Segment, TS } from "@cosyte/hl7";
+import { type Segment, type TS } from "@cosyte/hl7";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
@@ -42,6 +42,8 @@ import { issue, type TransformIssue } from "../diagnostics/issue.js";
  * );
  * void issues;
  * ```
+ *
+ * @internal
  */
 export function viewTimestampIssues(
   view: TS | undefined,

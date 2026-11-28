@@ -10,7 +10,7 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type * as Fhir from "@cosyte/fhir";
-import type { FhirComplex, ResourceSchema, ValidateOptions } from "@cosyte/fhir";
+import { type FhirComplex, type ResourceSchema, type ValidateOptions } from "@cosyte/fhir";
 import { parseHL7 } from "@cosyte/hl7";
 
 const calls = vi.hoisted(() => [] as { type: unknown; options: ValidateOptions | undefined }[]);

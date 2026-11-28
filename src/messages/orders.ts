@@ -29,9 +29,13 @@
  * @packageDocumentation
  */
 
-import type { Hl7Message, Segment } from "@cosyte/hl7";
+import { type Hl7Message, type Segment } from "@cosyte/hl7";
 
-/** One order group: an optional `ORC` request anchor and its incorporated order-detail segments. */
+/**
+ * One order group: an optional `ORC` request anchor and its incorporated order-detail segments.
+ *
+ * @internal
+ */
 export interface OrderGroup {
   /** The `ORC` segment anchoring this order (absent for a bare `OBR`/`RXO` with no preceding `ORC`). */
   readonly orc: Segment | undefined;
@@ -45,7 +49,11 @@ export interface OrderGroup {
   readonly tq1s: readonly Segment[];
 }
 
-/** The result of grouping an order message: the order groups plus the count of un-mappable `RXE`s. */
+/**
+ * The result of grouping an order message: the order groups plus the count of un-mappable `RXE`s.
+ *
+ * @internal
+ */
 export interface OrderGrouping {
   /** The order groups, in document order. */
   readonly groups: readonly OrderGroup[];
@@ -72,6 +80,8 @@ interface MutableGroup {
  * // const { groups } = collectOrderGroups(parseHL7(raw));
  * // groups[0]?.orc; groups[0]?.obr; groups[0]?.rxo;
  * ```
+ *
+ * @internal
  */
 export function collectOrderGroups(msg: Hl7Message): OrderGrouping {
   const groups: MutableGroup[] = [];

@@ -31,9 +31,23 @@ export interface TransformIssue {
   readonly code: IssueCode;
   /** The `OperationOutcome`-style severity, fixed per code. */
   readonly severity: TransformSeverity;
-  /** The v2 source location: a segment / field / component **index**, never a value. */
+  /**
+   * The v2 source location: a segment / field / component **index**, never a value.
+   *
+   * Each part has its own base. A field or component number (`PID.8`, `TS.1`, `OBX[2].5`) is the
+   * number the standard assigns, so it is **1-based**. An occurrence index in brackets that counts
+   * one segment's repeats (`NK1[0]`, `OBX[2]`, `AL1[0]`) is one we count, so it is **0-based**,
+   * except on `TRANSFORM_SEGMENT_NOT_EMITTED` and `TRANSFORM_SEGMENT_NO_IG_MAP`, where `NAME[k]`
+   * is **1-based** among that name's occurrences and `[#n]` is the **1-based** position of the
+   * segment in the message. The same segment can therefore read `NK1[0]` on one code and `NK1[1]`
+   * on those two.
+   */
   readonly v2Location: string;
-  /** The FHIR path this issue concerns (e.g. `Identifier.system`), when applicable. */
+  /**
+   * The FHIR path this issue concerns (e.g. `Identifier.system`), when applicable. A bracketed
+   * part names an extension or a choice type (`extension[patient-animal]`, `value[x]`), never a
+   * numeric index.
+   */
   readonly fhirPath?: string;
   /** A static, value-free description drawn from {@link ISSUE_REGISTRY}. */
   readonly message: string;
