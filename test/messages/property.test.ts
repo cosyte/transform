@@ -1,5 +1,5 @@
 /**
- * Property + fuzz coverage over the **message boundary** (roadmap §6). For arbitrary (including
+ * Property + fuzz coverage over the **message boundary**. For arbitrary (including
  * hostile) parsed ADT messages, `toFhir` must:
  *   1. **never throw** (the fail-safe rule at the message level);
  *   2. raise only **registered**, **value-free** issue codes (a sentinel threaded through every PID/

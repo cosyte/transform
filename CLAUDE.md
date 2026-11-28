@@ -9,22 +9,8 @@ siblings as peers and no third-party runtime dependencies.
 
 ## Gate
 
-Required: `ci / verify (22, ubuntu-latest)`, `ci / verify (24, ubuntu-latest)`, `ci / actionlint`,
-`codeql / analyze (javascript-typescript)`, `no-internal-refs / public-surface` and
-`no-emdash / tracked-files`; CI also runs Node 26, `examples`, `standards` and `pr-title`. In order:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck && pnpm lint && pnpm format:check && pnpm phi-scan
-pnpm test && pnpm test:coverage && pnpm build && pnpm attw
-pnpm typecheck:examples && pnpm lint:examples && pnpm examples && pnpm phi-scan:examples
-pnpm check:readme && pnpm check:claude-card && pnpm check:catalog && pnpm check:process
-pnpm check:docs-content
-pnpm check:no-emdash && pnpm check:no-internal-refs
-```
-
-The tool scripts delegate to `cosyte-process`, which owns the tsup, vitest, eslint and prettier
-versions; their globs live in `cosyte-process.config.json`, never in a script body.
+The gate is under `## The gate` in AGENTS.md, in the order CI runs it. Put pnpm 10.34.5 first on
+PATH: an older pnpm ignores the install hardening, and a test runs bare `pnpm`.
 
 ## Hazard
 
@@ -48,8 +34,9 @@ never a guessed value; an absent, flagged element is usually a cited decision, n
   types (#19).
 - `scripts/phi-scan.ts` refuses, never passes, over a file it did not read: a missing root, a
   symlink and an honored `--allow-fixture` each printed clean (#35, #21, #44).
-- Public text (`README.md`, `docs-content/`, JSDoc, diagnostic strings) carries no item ids, phase
-  names, ADR numbers or private paths (#11; `pnpm check:no-internal-refs`).
+- Public text (`README.md`, `docs-content/`, JSDoc, diagnostic strings) carries no internal
+  reference: no tracker or decision id, no plan name, no private path (#11;
+  `pnpm check:no-internal-refs`).
 - Take `@cosyte/hl7` and `@cosyte/fhir` from the registry, never a tarball under `vendor/`: the
   vendored parser sat nine releases behind (#39).
 - Count dashes with `pnpm check:no-emdash` or Python over raw bytes, never `grep`, which printed 0

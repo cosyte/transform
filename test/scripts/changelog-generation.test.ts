@@ -365,7 +365,7 @@ function shapeViolation(text: string): string | undefined {
  * The header block of the archived half: from its heading down to its first entry section.
  *
  * The heading is located as a WHOLE LINE, not with `indexOf`. A changeset summary may quote
- * it (this slice's own probe does), and a quoted copy inside a release section sits above the
+ * it (this file's own probe does), and a quoted copy inside a release section sits above the
  * real heading, so a substring search would slice a few characters out of generated output and
  * the future-tense guard below would silently stop reading the preamble it exists to protect.
  * A whole-line match cannot collide: `getReleaseLine` prefixes the first line of every summary
@@ -582,7 +582,7 @@ describe("the shape that makes generated output land correctly", () => {
       // The wrong-package control. The cases above would all pass on a generator that wrote
       // every changeset it found into every changelog it could reach, and an entry describing
       // a SIBLING's change, inside this package's permanent published tarball, is a worse
-      // defect than the stale preamble this slice removed. `@cosyte/hl7` is the sibling this
+      // defect than a stale preamble. `@cosyte/hl7` is the sibling this
       // package peer-depends on, so it is the name most likely to be typed here by mistake.
       //
       // Changesets refuses the run outright rather than misfiling it: the named package is not

@@ -48,7 +48,7 @@ function codes(result: TransformResult): string[] {
   return result.issues.map((i) => i.code);
 }
 
-describe("VXU_V04 → Immunization (Phase 5)", () => {
+describe("VXU_V04 → Immunization", () => {
   it("assembles an Immunization from ORC/RXA/RXR, grounded on the IG segment maps", () => {
     const result = toFhirSeq([
       MSH,

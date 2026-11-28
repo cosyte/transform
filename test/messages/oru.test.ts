@@ -433,7 +433,7 @@ describe("toFhir: ORU dispatch & non-R01 fallback", () => {
   });
 });
 
-describe("exported Phase-3 table maps mirror the IG ConceptMaps", () => {
+describe("exported ORU table maps mirror the IG ConceptMaps", () => {
   it("HL70085 → observation-status (C corrected, X cancelled, D/W entered-in-error; no final coercion)", () => {
     expect(OBSERVATION_STATUS_MAP).toMatchObject({
       A: "amended",

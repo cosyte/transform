@@ -43,7 +43,7 @@ function firstAttachment(doc: unknown): unknown {
 const MSH = "MSH|^~\\&|S|SF|R|RF|20260721143000-0500||MDM^T02^MDM_T02|MSG1|P|2.5.1";
 const PID = "PID|1||MRN1^^^HOSP^MR||Doc^Dana^^^^^L||19850101|F";
 
-describe("MDM_T02 → DocumentReference (Phase 5)", () => {
+describe("MDM_T02 → DocumentReference", () => {
   it("assembles a DocumentReference from TXA + OBX, grounded on the IG segment maps", () => {
     const result = toFhirSeq([
       MSH,

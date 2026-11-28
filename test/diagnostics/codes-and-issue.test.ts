@@ -16,10 +16,10 @@ describe("stable code registries", () => {
     for (const [key, value] of Object.entries(FATAL_CODES)) expect(key).toBe(value);
   });
 
-  it("pins the issue-code set through Phase 2 (a rename/removal is a breaking change)", () => {
+  it("pins the issue-code set (a rename/removal is a breaking change)", () => {
     expect(sortedCodeSet(ISSUE_CODES)).toEqual(
       [
-        // Phase 1: datatype + diagnostic foundation.
+        // The datatype conversions and the diagnostic foundation.
         "TRANSFORM_ADDRESS_USE_UNMAPPED",
         "TRANSFORM_CODE_SYSTEM_UNRESOLVED",
         "TRANSFORM_CODE_UNMAPPED",
@@ -30,11 +30,11 @@ describe("stable code registries", () => {
         "TRANSFORM_TIMESTAMP_INVALID",
         "TRANSFORM_TIMESTAMP_NO_TIMEZONE",
         "TRANSFORM_UNIT_NOT_UCUM",
-        // Phase 2: message-level assembly (additions only).
+        // Message-level assembly (additions only).
         "TRANSFORM_REQUIRED_ELEMENT_UNKNOWN",
         "TRANSFORM_RESOURCE_INVALID",
         "TRANSFORM_SEGMENT_ASSEMBLED",
-        // Phase 7: the reverse direction (additions only).
+        // The reverse direction (additions only).
         "TRANSFORM_CODE_NOT_INVERTIBLE",
         "TRANSFORM_CODE_SYSTEM_NOT_V2",
         "TRANSFORM_MISSING_TRIGGER",
@@ -44,7 +44,7 @@ describe("stable code registries", () => {
         "TRANSFORM_UNSUPPORTED_RESOURCE",
         "TRANSFORM_V2_REQUIRED_FIELD_ABSENT",
         "TRANSFORM_VALUE_NOT_REPRESENTABLE",
-        // Phase 8: the message-level completeness diagnostic (additions only).
+        // The message-level completeness diagnostic (additions only).
         "TRANSFORM_SEGMENT_NOT_EMITTED",
         "TRANSFORM_SEGMENT_NO_IG_MAP",
         // A date the parser's typed view could not read (additions only).
