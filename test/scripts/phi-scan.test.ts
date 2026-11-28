@@ -48,6 +48,7 @@ import {
   symlinkSync,
   realpathSync,
   chmodSync,
+  readFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -108,17 +109,21 @@ function scan(name: string, content: string): RunResult {
 // of a patient value in the log. So the cases below pin a finding by its whole
 // line, and a line that carries anything but the locator and the rule fails.
 
-/** The rule each detector reports, as the scanner prints it. */
+/**
+ * The rule each finding reports, as the scanner prints it. The floor's two are the engine's own;
+ * the HL7 field detector's are the engine's sentences for the rules it names, followed by the
+ * detector's name.
+ */
 const SSN_RULE = "dashed SSN pattern";
 const EMAIL_RULE = "email with non-test domain";
-const NAME_RULE = "person name not declared synthetic in the allow-list";
-const DOB_RULE = "date of birth not declared synthetic in the allow-list";
-const ID_RULE = "patient / member identifier not declared synthetic in the allow-list";
-const SSN_ID_RULE = "social security number not declared synthetic in the allow-list";
-const ADDRESS_RULE = "address component not declared synthetic in the allow-list";
-const PHONE_RULE = "telephone number not declared synthetic in the allow-list";
+const NAME_RULE = "person name not declared synthetic in the allow-list, detector hl7";
+const DOB_RULE = "date of birth not declared synthetic in the allow-list, detector hl7";
+const ID_RULE = "identifier not declared synthetic in the allow-list, detector hl7";
+const SSN_ID_RULE = "Social Security number not declared synthetic in the allow-list, detector hl7";
+const ADDRESS_RULE = "address not declared synthetic in the allow-list, detector hl7";
+const PHONE_RULE = "phone number outside the fictional block 555-0100 to 555-0199, detector hl7";
 
-/** One finding as the report prints it, without its indent: the locator and the rule. */
+/** One finding as the report prints it, without its indent or line: the locator and the rule. */
 const finding = (locator: string, rule: string): string => `segment=${locator} (${rule})`;
 
 /** The two findings the floor raises on `SYNTHETIC_PHI`. */
@@ -130,7 +135,7 @@ function findings(stderr: string): string[] {
   return stderr
     .split("\n")
     .filter((line) => line.startsWith("  segment="))
-    .map((line) => line.trim());
+    .map((line) => line.trim().replace(/^(segment=\S+) line \d+ \(/, "$1 ("));
 }
 
 beforeAll(() => {
@@ -219,7 +224,7 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
     expect(r.stderr).toContain("src/violator.ts");
     expect(findings(r.stderr)).toContain(SSN_FINDING);
     expect(r.stderr).toContain("src/decoy.ts");
-    expect(r.stderr).toMatch(/recorded and refused/);
+    expect(r.stderr).toContain("enumerated and never read");
     expect(r.stdout).not.toMatch(/OK/);
   });
 
@@ -248,12 +253,14 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
 
     const r = runIn(root, ["--staged", "--allow-fixture", "src/not-staged.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toContain("no target of this run");
+    expect(r.stderr).toContain("this run does not enumerate");
     expect(r.stderr).toContain("src/not-staged.ts");
-    // The staged violator was still read and still reported: the refusal comes
-    // after the scan, never instead of it.
-    expect(r.stderr).toContain("src/violator.ts");
-    expect(findings(r.stderr)).toContain(SSN_FINDING);
+    // The refusal comes before the scan and blocks the commit: no clean verdict is printed. The
+    // same stage without the flag reports the violator.
+    expect(r.stdout).not.toMatch(/OK/);
+    const plain = runIn(root, ["--staged"]);
+    expect(plain.code, `stderr: ${plain.stderr}`).toBe(1);
+    expect(findings(plain.stderr)).toContain(SSN_FINDING);
   });
 
   it("the UNLOGGED refusal still fires first, before any target is read", () => {
@@ -269,13 +276,9 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/phi-scan-overrides\.md/);
     expect(findings(r.stderr)).toEqual([]);
-    // The instruction it gives has to disclose where it leads: an entry in the
-    // override log is the mandatory audit trail and NOT a pass, so a caller who
-    // follows this message verbatim meets the second refusal and the same exit
-    // code. A remedy that reads as an offer of a bypass is the shape the whole
-    // "recorded and refused" contract exists to remove from committed prose.
-    expect(r.stderr).toMatch(/recorded and refused/);
-    expect(r.stderr).toMatch(/still exits 2/);
+    // The refusal names the missing log entry. Following it leads to the logged case above,
+    // which still exits 2: an entry in the override log is the audit trail, never a pass.
+    expect(r.stderr).toContain("no matching entry in phi-scan-overrides.md");
   });
 
   it("CONTROL: with no --allow-fixture the clean route is still 0 and the hits route still 1", () => {
@@ -397,6 +400,9 @@ function makeRepo(): string {
   );
   writeFileSync(join(root, "src", "ordinary.ts"), "export const answer = 42;\n");
   git(root, ["init", "-q", "."]);
+  // Staged, so the index is not empty: the engine refuses an all-mode sweep over an empty index,
+  // where every check against what git carries would pass vacuously.
+  git(root, ["add", "scripts/phi-allow-list.txt", "src/ordinary.ts"]);
   return root;
 }
 
@@ -765,14 +771,13 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     const r = runIn(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("src/conflict.ts");
-    expect(r.stderr).toContain("an unmerged path");
+    expect(r.stderr).toContain("unmerged");
     expectNoPhi(r.stderr);
   });
 
-  it("a staged link OUTSIDE the route's scope is still left alone (the scope is bounded)", () => {
-    // The scope widened, so it needs a path that is genuinely outside it. `lib/`
-    // is not a declared root, and a case that could not distinguish "in scope"
-    // from "out of scope" would be evidence for neither.
+  it("a staged link anywhere in the tree is refused: the route's scope is the whole repository", () => {
+    // `lib/` was outside the old route's named roots, and a link staged there passed. The scope is
+    // now the whole repository, so the same link is refused like one under `src/`.
     const root = makeRepo();
     mkdirSync(join(root, "lib"));
     writeFileSync(join(root, TARGET_NAME), SYNTHETIC_PHI);
@@ -780,7 +785,9 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     git(root, ["add", "lib/docs-link.txt"]);
 
     const r = runIn(root, ["--staged"]);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain("lib/docs-link.txt");
+    expectNoPhi(r.stderr);
   });
 });
 
@@ -832,45 +839,47 @@ describe("phi-scan: the walk covers the tracked corpus, in addition to what it c
     expect(r.stderr).toContain("NOTES.txt");
   });
 
-  it("REFUSES when a tracked file was never opened by the walk (exit 2, named)", () => {
-    // Existence is not observation, and a count cannot substitute: a count
-    // counts the roots that DID exist. This reconciles the OPENED set against
-    // `git ls-files`, so a tracked path outside every root is named rather than
-    // quietly absent from a clean report.
+  it("reads a tracked file in a directory no old root named, so no tracked path goes unread", () => {
+    // The old walk named its roots and refused over a tracked file outside them. The walk is now
+    // the whole repository, so the same file is read, and its violator reported.
     const root = makeRepo();
     mkdirSync(join(root, "lib"));
-    writeFileSync(join(root, "lib", "stray.ts"), "export const a = 1;\n");
+    writeFileSync(join(root, "lib", "stray.ts"), SYNTHETIC_PHI);
     git(root, ["add", "lib/stray.ts"]);
 
     const r = runIn(root, []);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("lib/stray.ts");
-    expect(r.stderr).toContain("never opened");
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
     expect(r.stdout).not.toMatch(/OK/);
   });
 
-  it("REFUSES an EMPTIED root, which existence checks and counts both miss", () => {
+  it("an EMPTIED directory does not hide what git carries for it", () => {
     // The half a missing-root check does not cover. The directory is still
     // there and still walkable; its tracked contents are simply gone from disk,
     // so the walk opens nothing and every count looks healthy.
+    // The sweep reads the bytes git carries for a tracked path the working tree no longer holds,
+    // so a violator in it is still reported, against the index.
     const root = makeRepo();
-    writeFileSync(join(root, "src", "kept.ts"), "export const a = 1;\n");
+    writeFileSync(join(root, "src", "kept.ts"), SYNTHETIC_PHI);
     git(root, ["add", "src/kept.ts"]);
     rmSync(join(root, "src", "kept.ts"));
 
     const r = runIn(root, []);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toContain("src/kept.ts");
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(r.stderr).toContain("src/kept.ts (git index)");
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
   });
 
-  it("the reconciliation is VACUOUS on an empty index, and says nothing either way", () => {
-    // Stated rather than implied: with nothing tracked there is nothing to
-    // reconcile against, so a clean run here rests entirely on the walk's own
-    // refusals. Every throwaway repo above is in this state.
+  it("REFUSES a sweep over an EMPTY index, where every check against git would pass vacuously", () => {
+    // With nothing tracked there is nothing to reconcile against, so a clean verdict would rest on
+    // the walk alone. The sweep refuses instead of reporting clean.
     const root = makeRepo();
+    git(root, ["rm", "-q", "--cached", "-r", "."]);
     const r = runIn(root, []);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    expect(r.stdout).toMatch(/OK: no hits/);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain("the git index holds no entries");
+    expect(r.stdout).not.toMatch(/OK/);
   });
 
   it("REFUSES a DANGLING walk root instead of reporting clean over it (exit 2)", () => {
@@ -900,18 +909,17 @@ describe("phi-scan: the walk covers the tracked corpus, in addition to what it c
     expectNoPhi(r.stderr);
   });
 
-  it("REFUSES a walk root that is a regular file, and that is exit 2 here", () => {
-    // The per-repo exit code, derived from this script's own contract rather
-    // than ported: `existsSync` answers true, `readdirSync` throws `ENOTDIR`
-    // into `walk`'s catch, and an InvocationError returns 2. The `lstat`
-    // preflight now answers first and returns the same 2.
+  it("reads a regular file where a directory used to be, like any other file", () => {
+    // No directory is a declared root any more, so a file in its place is simply a file the walk
+    // reads, and a violator in it is reported.
     const root = makeRepo();
     rmSync(join(root, "test"), { recursive: true, force: true });
-    writeFileSync(join(root, "test"), "not a directory\n");
+    writeFileSync(join(root, "test"), SYNTHETIC_PHI);
 
     const r = runIn(root, []);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("test");
+    expect(findings(r.stderr)).toContain(SSN_FINDING);
   });
 
   it("an ABSENT root is not an error on its own (a tree may legitimately lack one)", () => {
@@ -955,7 +963,7 @@ describe("phi-scan: --staged widened by union, and it exempts nothing", () => {
     expect(r.stderr).toContain("NOTES.txt");
   });
 
-  it("no exemption covers a tracked archive in vendor/, so the all route refuses it", () => {
+  it("no exemption covers a tracked archive in vendor/, so every route reads it", () => {
     // The rule a sibling paid an INTRODUCED major for: an exemption that
     // reaches the commit-blocking route SUBTRACTS a detection the base had.
     // `RECONCILE_EXEMPT` excuses no path at all, so a tracked archive directly
@@ -965,21 +973,20 @@ describe("phi-scan: --staged widened by union, and it exempts nothing", () => {
     mkdirSync(join(root, "vendor"));
     writeFileSync(join(root, "vendor", "sibling.tgz"), SYNTHETIC_PHI);
 
-    // `vendor/` is outside the staged route's scope exactly as it was at base,
-    // so this is unchanged rather than newly exempt.
+    // The staged route's scope is the whole repository, so `vendor/` is read there too.
     git(root, ["add", "vendor/sibling.tgz"]);
-    expect(runIn(root, ["--staged"]).code).toBe(0);
+    expect(runIn(root, ["--staged"]).code).toBe(1);
 
     // The named-path route reads it, and reports what it finds.
     const named = runIn(root, ["vendor/sibling.tgz"]);
     expect(named.code, `stderr: ${named.stderr}`).toBe(1);
     expect(findings(named.stderr)).toContain(SSN_FINDING);
 
-    // And the reconciliation refuses over it, naming it: nothing excuses it.
+    // And the sweep reads it and reports it, naming it: nothing excuses it.
     const all = runIn(root, []);
-    expect(all.code, `stderr: ${all.stderr}`).toBe(2);
+    expect(all.code, `stderr: ${all.stderr}`).toBe(1);
     expect(all.stderr).toContain("vendor/sibling.tgz");
-    expect(all.stderr).toContain("never opened");
+    expect(findings(all.stderr)).toContain(SSN_FINDING);
   });
 });
 
@@ -1075,11 +1082,9 @@ describe("phi-scan: the --staged route enumerates a staged rename", () => {
     expectNoPhi(r.stderr);
   });
 
-  it("does not widen the scope: a rename landing OUTSIDE a scan root still passes", () => {
-    // The negative control on the claim. `--no-renames` narrows what the route's
-    // existing scope ADMITS; it does not give the route new ground. A link
-    // renamed to `lib/` is still nothing this gate speaks about, and a case that
-    // could not distinguish the two would not be evidence for either.
+  it("refuses a link renamed into a directory no old root named, since the scope is the tree", () => {
+    // The old route's named roots left `lib/` out, so a link renamed there passed. The scope is
+    // now the whole repository, and the renamed link is refused like any other staged link.
     const root = repoWithRenameInto("notes/leak.txt", "lib/leak.ts", (r) => {
       mkdirSync(join(r, "notes"));
       mkdirSync(join(r, "lib"));
@@ -1088,7 +1093,9 @@ describe("phi-scan: the --staged route enumerates a staged rename", () => {
     });
 
     const r = runIn(root, ["--staged"]);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain("lib/leak.ts");
+    expectNoPhi(r.stderr);
   });
 
   it("still enumerates everything it enumerated before (the superset control)", () => {
@@ -1212,7 +1219,7 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
     const undashed = ["555", "44", "3210"].join("");
     const r = scan("ssn-cx.ts", `const P = "${pid(`1||${undashed}^^^SSA^SS`)}";\n`);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain("social security number");
+    expect(r.stderr).toContain("Social Security number");
     // Non-vacuity: the floor really does miss it on its own.
     const floorOnly = scan("ssn-plain.txt", `${undashed}\n`);
     expect(floorOnly.code, `stderr: ${floorOnly.stderr}`).toBe(0);
@@ -1450,28 +1457,34 @@ describe("phi-scan: the HL7 pass sees names it cannot spell, and messages in one
     expect(r.stderr).not.toContain("telephone");
   });
 
-  it("REFUSES a walk root whose lstat fails for a reason other than absence", () => {
-    // Swallowing every lstat error as "absent" is the same shape as the
-    // missing-root false clean this preflight exists to close. `ENOTDIR` here:
-    // a root path whose own PARENT is a regular file.
-    const root = makeRepo();
-    rmSync(join(root, "docs-content"), { recursive: true, force: true });
-    writeFileSync(join(root, "docs-content"), "not a directory\n");
-    const r = runIn(root, []);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toContain("docs-content");
-  });
+  it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "REFUSES a directory the walk cannot enumerate, rather than reporting clean over it",
+    () => {
+      // Skipped on Windows, which has no POSIX permission bits, and as root, who reads any
+      // directory. An unreadable directory is not an absent one: its files are unread.
+      const root = makeRepo();
+      mkdirSync(join(root, "locked"));
+      writeFileSync(join(root, "locked", "leak.ts"), SYNTHETIC_PHI);
+      chmodSync(join(root, "locked"), 0o000);
+      try {
+        const r = runIn(root, []);
+        expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+        expect(r.stderr).toContain("locked");
+        expectNoPhi(r.stderr);
+      } finally {
+        chmodSync(join(root, "locked"), 0o755);
+      }
+    },
+  );
 
-  it("RESIDUAL, pinned as a residual: UNTRACKED content outside every root is invisible", () => {
-    // Disclosed rather than closed. The reconciliation covers the TRACKED half
-    // (a tracked stray refuses, pinned above); an untracked one under an
-    // undeclared top-level directory is seen by neither enumerating route. This
-    // case asserts the gap so a future edit that closes it reds here and the
-    // disclosure gets updated rather than silently outliving the defect.
+  it("reads UNTRACKED content in any directory, which the old named roots left unseen", () => {
+    // The old walk named its roots, so an untracked file under any other top-level directory was
+    // seen by neither enumerating route, a gap this case used to pin. The walk is now the whole
+    // repository, gitignored directories aside, so the file is read and its violator reported.
     const root = makeRepo();
     mkdirSync(join(root, "notes"));
     writeFileSync(join(root, "notes", "leak.ts"), SYNTHETIC_PHI);
-    expect(runIn(root, []).code).toBe(0);
+    expect(runIn(root, []).code).toBe(1);
     // And it is not invisible to the route that is handed it.
     expect(runIn(root, ["notes/leak.ts"]).code).toBe(1);
   });
@@ -1630,7 +1643,7 @@ describe("phi-scan: the coverage claim is POSITIVE, and this is what makes it ch
     const structured = scan("nk1-37-field.ts", `const m = "${seg("NK1", { 37: undashed })}";\n`);
     expect(structured.code, `stderr: ${structured.stderr}`).toBe(1);
     expect(structured.stderr).toContain("segment=NK1-37 ");
-    expect(structured.stderr).toContain("social security number");
+    expect(structured.stderr).toContain("Social Security number");
   });
 
   it("a literal backslash before r or n truncates the segment, and can silence the field it cuts", () => {
@@ -1733,5 +1746,176 @@ describe("phi-scan: a finding names the place and the rule, never the matched te
       finding("PID-13", PHONE_RULE),
     ];
     expect(findings(r.stderr).sort()).toEqual(expected.sort());
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The rules this repository's scanner held before the shared engine, kept
+// ---------------------------------------------------------------------------
+//
+// The engine clears a dashed Social Security number shape an `ID` line declares, and reads an
+// `EMAIL <address>` line with no path as a clearance in every file. This repository's scanner did
+// neither, and `scripts/phi-scan.ts` keeps both rules with its `floor` detector. It also refuses a
+// named symbolic link before the engine, whose named-path route reads through one.
+
+describe("phi-scan: the old scanner's rules are kept on the shared engine", () => {
+  it("a dashed SSN shape an ID line declares is still a finding", () => {
+    const root = makeRepo();
+    const allow = join(root, "scripts", "phi-allow-list.txt");
+    writeFileSync(allow, `${readFileSync(allow, "utf8")}\nID ${SSN}\n`);
+    writeFileSync(join(root, "src", "declared.ts"), `export const s = "${SSN}";\n`);
+
+    const r = runIn(root, ["src/declared.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(findings(r.stderr)).toContain(
+      finding(
+        "(ssn)",
+        "Social Security number not declared synthetic in the allow-list, detector floor",
+      ),
+    );
+    expect(r.stderr).not.toContain(SSN);
+  });
+
+  it("an EMAIL line with no path refuses the run, rather than clearing the address everywhere", () => {
+    const root = makeRepo();
+    const allow = join(root, "scripts", "phi-allow-list.txt");
+    writeFileSync(allow, `${readFileSync(allow, "utf8")}\nEMAIL ${REAL_EMAIL}\n`);
+    writeFileSync(join(root, "src", "mail.ts"), `export const m = "${REAL_EMAIL}";\n`);
+
+    const r = runIn(root, ["src/mail.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stdout).not.toMatch(/OK/);
+    expectNoPhi(r.stderr);
+  });
+
+  it("a fictional phone number no PHONE line declares is still a finding, under its own rule", () => {
+    const r = scan(
+      "undeclared-fictional-phone.ts",
+      `const P = "PID|1||MRN1^^^HOSP^MR||Doe^Jane||19900101|F|||||${["555", "0177"].join("-")}";\n`,
+    );
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(findings(r.stderr)).toContain(
+      finding(
+        "PID-13",
+        "PHI-bearing field value not declared synthetic in the allow-list, detector hl7",
+      ),
+    );
+  });
+
+  it("a named path that is a symbolic link to a clean file is refused, not read through", () => {
+    const root = makeRepo();
+    symlinkSync("ordinary.ts", join(root, "src", "link.ts"));
+    const r = runIn(root, ["src/link.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain("a symbolic link");
+    expect(r.stdout).not.toMatch(/OK/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A named path is read the way the engine reads it, so no spelling steps around the link check
+// ---------------------------------------------------------------------------
+
+describe("phi-scan: no spelling of a named path steps around the link refusal", () => {
+  /** A repo whose `src/link.ts` is a link to a clean file inside it, and `src/out.txt` one outside. */
+  function linkedRepo(): string {
+    const root = makeRepo();
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), "phi-scan-outside-")));
+    repos.push(outside);
+    writeFileSync(join(outside, "clean.txt"), "nothing to see\n");
+    symlinkSync("ordinary.ts", join(root, "src", "link.ts"));
+    symlinkSync(join(outside, "clean.txt"), join(root, "src", "out.txt"));
+    return root;
+  }
+
+  it.each([
+    ["a trailing slash", ["src/link.ts/"]],
+    ["a trailing dot after a link to a file outside the repo", ["src/out.txt/."]],
+    ["a .. that lands on a link", ["nope/../src/out.txt"]],
+    ["a link through a linked directory", ["srclink/ordinary.ts"]],
+  ])("refuses %s (exit 2)", (_label, args) => {
+    const root = linkedRepo();
+    symlinkSync("src", join(root, "srclink"));
+    const r = runIn(root, args);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain("a symbolic link");
+    expect(r.stdout).not.toMatch(/OK/);
+  });
+
+  it("refuses a link whose name starts with -- when it follows --", () => {
+    const root = linkedRepo();
+    symlinkSync(join("src", "ordinary.ts"), join(root, "--lk"));
+    const r = runIn(root, ["--", "--lk"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stdout).not.toMatch(/OK/);
+    // Under Bun the runtime drops the `--` before the script reads its arguments, so the engine
+    // refuses `--lk` as an unknown flag instead: a refusal either way, never a read.
+    expect(r.stderr).toContain("Bun" in globalThis ? "Unknown flag" : "a symbolic link");
+  });
+
+  it("CONTROL: the regular file a link points at is still read (exit 0)", () => {
+    const root = linkedRepo();
+    const r = runIn(root, ["src/ordinary.ts/../ordinary.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+  });
+});
+
+describe("phi-scan: the allow-list is read as this repository read it", () => {
+  /** Append lines to a throwaway repo's allow-list. */
+  function declare(root: string, ...lines: string[]): void {
+    const allow = join(root, "scripts", "phi-allow-list.txt");
+    writeFileSync(allow, `${readFileSync(allow, "utf8")}\n${lines.join("\n")}\n`);
+  }
+
+  it("an EMAIL line with no path refuses the run and names that line, not a file", () => {
+    const root = makeRepo();
+    declare(root, `EMAIL ${REAL_EMAIL}`);
+    const lineNo =
+      readFileSync(join(root, "scripts", "phi-allow-list.txt"), "utf8")
+        .split("\n")
+        .findIndex((l) => l.startsWith("EMAIL ") && l.trim().split(/\s+/).length === 2) + 1;
+    const r = runIn(root, ["src/ordinary.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain(`line(s) ${String(lineNo)}`);
+    expect(r.stderr).toContain("EMAIL entry needs a path");
+    expect(r.stderr).not.toContain("src/ordinary.ts");
+    expect(r.stderr).not.toContain(REAL_EMAIL);
+  });
+
+  it("an ADDRESS line clears only the street it spells, not one Unicode lower-casing folds into it", () => {
+    const root = makeRepo();
+    // The Kelvin sign, which lower-cases to a plain `k`.
+    declare(root, "ADDRESS K ST");
+    const segment = [
+      ["PI", "D"].join(""),
+      "1",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ["K", "St"].join(" "),
+    ];
+    writeFileSync(join(root, "src", "street.ts"), `export const s = "${segment.join("|")}";\n`);
+    const r = runIn(root, ["src/street.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(findings(r.stderr)).toContain(finding("PID-11", ADDRESS_RULE));
+  });
+
+  it("a path-scoped EMAIL line clears the address the pattern matched, not a longer run before it", () => {
+    const root = makeRepo();
+    const declared = [".desk", "corp-sample.io"].join("@");
+    declare(root, `EMAIL src/m.ts ${declared}`);
+    writeFileSync(join(root, "src", "m.ts"), `export const m = "${declared}";\n`);
+    const r = runIn(root, ["src/m.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(findings(r.stderr)).toContain(
+      finding("(email)", "email address not declared synthetic in the allow-list, detector floor"),
+    );
+    expect(r.stderr).not.toContain(declared);
   });
 });

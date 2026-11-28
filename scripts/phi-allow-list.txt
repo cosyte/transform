@@ -1,8 +1,10 @@
 # scripts/phi-allow-list.txt
 #
 # PHI-scan allow-list: the positive declaration that a fixture's identifiers
-# are synthetic. `scripts/phi-scan.ts` reads this file; any realistic-PHI-shaped
-# token NOT covered here is a hit. Byte-strict wire formats cannot carry an
+# are synthetic. `scripts/phi-scan.ts` (the shared engine from
+# `@cosyte/script-utils`, with this repository's field detectors) reads this
+# file; any realistic-PHI-shaped token NOT covered here is a hit. The grammar is
+# the engine's. Byte-strict wire formats cannot carry an
 # inline `# synthetic: true` header (the header segment must be the first bytes),
 # so this allow-list is the synthetic-fixture declaration mechanism: the same
 # approach every sibling `@cosyte/*` parser uses.
@@ -12,9 +14,13 @@
 #   DOB <value>           synthetic date of birth, the leading 8 digits of a v2 TS
 #   ID <value>            synthetic id matching an SSN / MRN / member-id shape
 #   ADDRESS <value>       synthetic address component (street, city, postal code)
-#   PHONE <value>         synthetic telephone number, compared on digits only
+#   PHONE <value>         synthetic telephone number, compared on digits only;
+#                         the engine refuses a line outside 555-0100 to 555-0199
 #   EMAILDOMAIN <domain>  reserved / test email domain that is allowed to appear
-#   EMAIL <path> <addr>   one allowed mailbox in one file: the narrowest tag here
+#   EMAIL <path> <addr>   one allowed mailbox in one file: the narrowest tag here.
+#                         A line with no path refuses the run (the `floor`
+#                         detector in scripts/phi-scan.ts), where the engine
+#                         alone would read it as a clearance in every file.
 #
 # ▶ EVERY ENTRY HERE IS ROUTE-BLIND. It clears its literal on the all-mode walk,
 #   on `pnpm phi-scan <path>`, AND on `--staged`, which is the pre-commit gate.
