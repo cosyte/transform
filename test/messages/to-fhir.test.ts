@@ -194,7 +194,7 @@ describe("toFhir: reference wiring & fail-safe edges", () => {
   });
 
   it("an unmapped-trigger message is segment-assembled and still yields a Patient", () => {
-    // ORU^R01 is now IG-mapped (Phase 3); ORU^R30 has no IG message map → segment-assembled.
+    // ORU^R01 is IG-mapped; ORU^R30 has no IG message map → segment-assembled.
     const oru = [
       "MSH|^~\\&|A|B|C|D|20260101||ORU^R30|M1|P|2.5.1",
       "PID|1||MRN1^^^HOSP^MR||Doe^Jane||19900101|M",
@@ -412,7 +412,7 @@ describe("toFhir: reference wiring & fail-safe edges", () => {
   });
 });
 
-describe("exported Phase-2 table maps mirror the IG ConceptMaps", () => {
+describe("exported ADT table maps mirror the IG ConceptMaps", () => {
   it("HL70001 → administrative-gender (A and N narrow to other)", () => {
     expect(ADMINISTRATIVE_GENDER_MAP).toMatchObject({
       F: "female",
@@ -543,7 +543,7 @@ describe("a valued PV1-20 on a message carrying none of the three changes nothin
 
   it("still declares PV1-20 once the message carries the insurance segment the row targets", () => {
     // What makes the three assertions above falsifiable rather than vacuous: the declaration this
-    // phase does make is still reachable, so they measure the guard and not a deleted code path.
+    // change does make is still reachable, so they measure the guard and not a deleted code path.
     const insured = [...ADT_A01_FINANCIAL_CLASS, "IN1|1|||Acme Insurance Co"];
     const result = toFhir(msg(insured), { namingSystem: registry, generateId: seq() });
     const raised = result.issues.map((i) => `${i.code}@${i.v2Location}#${i.fhirPath ?? ""}`);

@@ -225,7 +225,7 @@ export function buildPatient(
   const identifierList = listOrUndefined(identifiers);
   if (identifierList !== undefined) props.push({ name: "identifier", value: identifierList });
 
-  // PID-5 → Patient.name (first repetition; additional repetitions are a later-phase concern).
+  // PID-5 → Patient.name (first repetition; later repetitions are not mapped yet).
   const name = toFhirHumanName(patient.name);
   issues.push(...name.issues);
   if (name.value !== undefined) props.push({ name: "name", value: list([name.value]) });
@@ -243,7 +243,7 @@ export function buildPatient(
   }
 
   // PID-7 → Patient.birthDate. FHIR birthDate is a `date`; a birth time-of-day is dropped to date
-  // precision (the birthTime extension is a Phase-8 profile concern) with a flag.
+  // precision (the birthTime extension belongs to a profile) with a flag.
   if (patient.dateOfBirth !== undefined) {
     const dob = toFhirDateTime(patient.dateOfBirth, ctx.options);
     issues.push(...dob.issues);

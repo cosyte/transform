@@ -1,5 +1,5 @@
 /**
- * Property + fuzz coverage over the whole v2→FHIR **datatype boundary** (roadmap §6 fuzz #1).
+ * Property + fuzz coverage over the whole v2→FHIR **datatype boundary**.
  *
  * For arbitrary (including hostile) parsed-v2 composites, every converter must:
  *   1. **never throw** (the fail-safe rule: ambiguity becomes an issue, not an exception);

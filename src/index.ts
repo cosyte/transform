@@ -73,7 +73,7 @@ export { toFhirHumanName, NAME_USE_MAP } from "./datatypes/human-name.js";
 export { toFhirAddress, ADDRESS_USE_MAP, ADDRESS_TYPE_MAP } from "./datatypes/address.js";
 export { toFhirQuantity } from "./datatypes/quantity.js";
 
-// ── Message-level assembly: HL7 v2 ADT → FHIR Patient + Encounter graph (Phase 2) ────────────────
+// ── Message-level assembly: HL7 v2 ADT → FHIR Patient + Encounter graph ──────────────────────────
 export {
   toFhir,
   IG_MAPPED_ADT_TRIGGERS,
@@ -84,7 +84,7 @@ export type { TransformResult } from "./messages/to-fhir.js";
 export { ADMINISTRATIVE_GENDER_MAP } from "./messages/patient.js";
 export { ENCOUNTER_CLASS_V3_MAP, ENCOUNTER_STATUS_MAP } from "./messages/encounter.js";
 
-// ── Message-level assembly: HL7 v2 ORU^R01 → FHIR DiagnosticReport + Observation graph (Phase 3) ──
+// ── Message-level assembly: HL7 v2 ORU^R01 → FHIR DiagnosticReport + Observation graph ────────────
 export {
   OBSERVATION_STATUS_MAP,
   HL70078_INTERPRETATION_CODES,
@@ -98,7 +98,7 @@ export { DIAGNOSTIC_REPORT_STATUS_MAP } from "./messages/diagnostic-report.js";
 export { SPM_SHIPMENT_IDENTIFIER_TYPE, buildSpecimen } from "./messages/specimen.js";
 export { buildAnnotations } from "./messages/note.js";
 
-// ── Message-level assembly: HL7 v2 ORM/OML → ServiceRequest, RXO → MedicationRequest (Phase 4) ────
+// ── Message-level assembly: HL7 v2 ORM/OML → ServiceRequest, RXO → MedicationRequest ──────────────
 export { REQUEST_STATUS_MAP } from "./messages/service-request.js";
 
 // ── Message-level completeness: which segments did not reach the returned bundle ─────────────────
@@ -119,7 +119,7 @@ export {
   isIgMappedSegmentName,
 } from "./messages/ig-segment-maps.js";
 
-// ── Message-level assembly: the thin IG singles, VXU/SIU/MDM (Phase 5) ──────────────────────────
+// ── Message-level assembly: the thin IG singles, VXU/SIU/MDM ────────────────────────────────────
 export {
   IG_MAPPED_IMMUNIZATION_TRIGGERS,
   IG_MAPPED_APPOINTMENT_TRIGGERS,
@@ -168,7 +168,7 @@ export { emitEncounterDiagnosis, withEncounterDiagnosis } from "./messages/encou
 export { toFhirEntityIdentifier, withCodeableText } from "./messages/reference.js";
 export type { EntityIdentifier } from "./messages/reference.js";
 
-// ── Terminology value translation: the $translate-shaped ConceptMap engine + maps (Phase 6) ──────
+// ── Terminology value translation: the $translate-shaped ConceptMap engine + maps ────────────────
 export {
   toFhirCodeableConceptVia,
   translateBound,
@@ -200,7 +200,7 @@ export {
 export type { CodedTarget, CodedValueMap } from "./terminology/concept-map.js";
 export { SERVICE_REQUEST_PRIORITY_MAP } from "./messages/service-request.js";
 
-// ── The reverse direction: FHIR → a narrow, explicitly-scoped v2 message subset (Phase 7) ────────
+// ── The reverse direction: FHIR → a narrow, explicitly-scoped v2 message subset ──────────────────
 export { toV2Patient, GENDER_TO_V2, NAME_USE_TO_V2, ADDRESS_USE_TO_V2 } from "./reverse/patient.js";
 export { toV2Observation, OBSERVATION_STATUS_TO_V2 } from "./reverse/observation.js";
 export { invertCodeMap } from "./reverse/v2.js";

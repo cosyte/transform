@@ -169,7 +169,7 @@ export function buildDocumentReference(
   // TXA-2 → type: carried **structurally** (system recognized, value preserved). The IG's
   // TXA→DocumentReference segment map ships **no** `mappedVia` value ConceptMap for TXA-2 (verified
   // firsthand: only TXA-18 securityLabel carries one), so a value translation is never invented for it
-  // (ADR 0018 applied to mappings); the document-type code (typically LOINC) is emitted as-is.
+  // (we never invent a mapping the IG does not publish); the document-type code (typically LOINC) is emitted as-is.
   if (txa.field(2).value !== "") {
     const type = toFhirCodeableConcept(txa.field(2).asCwe(), ctx);
     issues.push(...type.issues);

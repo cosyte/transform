@@ -86,7 +86,7 @@ export function toFhirIdentifier(cx: CX, ctx: TransformContext = {}): ConvertRes
   ]);
 
   // CX.7 / CX.8 (effective / expiration date) map to Identifier.period in the IG, but a faithful
-  // period needs the dateTime timezone policy: deferred to a later phase and flagged, not silent.
+  // period needs the dateTime timezone policy: not mapped yet, and flagged, not silent.
   if (cx.effectiveDate !== undefined && cx.effectiveDate !== "") {
     issues.push(issue(ISSUE_CODES.TRANSFORM_ELEMENT_DROPPED, "CX.7", "Identifier.period"));
   }

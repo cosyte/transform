@@ -459,7 +459,7 @@ export function toFhir(msg: Hl7Message, opts: TransformOptions = {}): TransformR
     reach.mark(in1);
   }
 
-  // ORU → the DiagnosticReport + Observation results graph (Phase 3). OBR anchors a DiagnosticReport;
+  // ORU → the DiagnosticReport + Observation results graph. OBR anchors a DiagnosticReport;
   // its OBX children become Observations, each subject-wired to the Patient. A withheld Observation is
   // simply absent from DiagnosticReport.result (references always resolve within the bundle), and a
   // withheld DiagnosticReport (unmapped/absent OBR-25 status) still leaves its valid Observations.
@@ -540,7 +540,7 @@ export function toFhir(msg: Hl7Message, opts: TransformOptions = {}): TransformR
   }
 
   // Order messages (ORM/OML, and segment-assembled OMP/OMG/RDE/…) → the ServiceRequest /
-  // MedicationRequest graph (Phase 4). Each ORC-anchored order becomes one request: an OBR order
+  // MedicationRequest graph. Each ORC-anchored order becomes one request: an OBR order
   // detail → ServiceRequest, an RXO pharmacy detail → MedicationRequest, both subject-wired to the
   // Patient. ORU is excluded: there its OBR anchors a DiagnosticReport, not a ServiceRequest.
   const orderResourceFullUrls: string[] = [];
@@ -609,7 +609,7 @@ export function toFhir(msg: Hl7Message, opts: TransformOptions = {}): TransformR
     }
   }
 
-  // VXU → the Immunization graph (Phase 5). Each ORC-anchored order group's RXA (+ RXR route, + ORC
+  // VXU → the Immunization graph. Each ORC-anchored order group's RXA (+ RXR route, + ORC
   // identifiers) becomes one Immunization, subject-wired to the Patient; the order-group OBX bodies
   // become standalone patient Observations (the IG's Observation[2]).
   const immunizationFullUrls: string[] = [];
@@ -643,7 +643,7 @@ export function toFhir(msg: Hl7Message, opts: TransformOptions = {}): TransformR
     }
   }
 
-  // SIU → a single Appointment (Phase 5). SCH anchors the Appointment; the bundle Patient is the
+  // SIU → a single Appointment. SCH anchors the Appointment; the bundle Patient is the
   // required participant; AIS supplies the service type.
   const appointmentFullUrls: string[] = [];
   if (code === "SIU") {
@@ -660,7 +660,7 @@ export function toFhir(msg: Hl7Message, opts: TransformOptions = {}): TransformR
     }
   }
 
-  // MDM → a single DocumentReference (Phase 5). TXA anchors the document metadata; the OBX segments
+  // MDM → a single DocumentReference. TXA anchors the document metadata; the OBX segments
   // carry the document body; the reference is subject-wired to the Patient.
   const documentFullUrls: string[] = [];
   if (code === "MDM") {
