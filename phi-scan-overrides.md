@@ -1,16 +1,18 @@
 # phi-scan bypass log
 
 This file logs every `--allow-fixture <path>` bypass invocation of
-`scripts/phi-scan.ts`. A bypass is **RECORDED AND REFUSED, never honored**, and
-that is two rules rather than one:
+`scripts/phi-scan.ts`, which runs the shared PHI-scan engine from
+`@cosyte/script-utils` with this repository's field detectors. A bypass is
+**RECORDED AND REFUSED, never honored**, and that is two rules rather than one:
 
 1. The scanner refuses a `--allow-fixture <path>` flag outright UNLESS this file
    contains a `### <path>` subsection referencing the same path. An unlogged
    bypass is rejected (exit 2) before any target is read.
 2. A **logged** bypass buys an audit trail and nothing else. The run reads and
    reports every target it did not withdraw, and then exits **2**, the
-   could-not-complete code, naming what it withdrew. `--allow-fixture` cannot
-   reach exit 0 in any mode.
+   could-not-complete code, naming what it withdrew. A logged bypass that names
+   a path the run does not enumerate is refused before the scan, also with
+   exit 2. `--allow-fixture` cannot reach exit 0 in any mode.
 
 **Why a withdrawal cannot report clean.** A withdrawn target is a file the run
 enumerated and then never opened, and a scan that did not open a file has no
@@ -25,8 +27,9 @@ _every_ check for that file and refuses the run on top.
 
 > **What the scanner detects, so a bypass is judged against the real gate rather
 > than a template.** Two passes run on every target, on all three routes: the
-> cross-cutting SSN/email floor, and an HL7 v2 structured pass over a NAMED SET
-> of PID / NK1 / GT1 / IN1 fields, checked against `scripts/phi-allow-list.txt`.
+> engine's cross-cutting SSN/email floor, and an HL7 v2 structured pass over a
+> NAMED SET of PID / NK1 / GT1 / IN1 fields, checked against
+> `scripts/phi-allow-list.txt`.
 > Segment literals are found inline, because this package ships no standalone
 > `.hl7` file: every message in its corpus is a `.ts` string literal.
 >
