@@ -79,13 +79,26 @@
  * 3. A NAMED SYMBOLIC LINK IS REFUSED (exit 2). The engine's named-path route reads through a link
  *    and reports what is on the other side, so a link to a clean file printed clean; this
  *    repository's scanner refused one, because naming a link does not let the scan vouch for what
- *    it points at. The check runs before the engine, over the paths named on the command line.
+ *    it points at. The check runs before the engine, over the paths named on the command line,
+ *    read the way the engine reads them: every argument after `--` is a path, and each path is
+ *    resolved against the repository root first, so a trailing `/`, a `.` or a `..` cannot step
+ *    around it. For a path inside the repository every component below the root is checked, so a
+ *    link anywhere in the path refuses; for a path outside it, the last component is.
+ *
+ * 4. THE ALLOW-LIST IS READ AS THIS REPOSITORY'S SCANNER READ IT, WHERE THE ENGINE IS LOOSER. An
+ *    `EMAIL` line with no path refuses the run, naming its line number. An `ADDRESS` line is
+ *    compared after upper-casing, as before: the engine lower-cases it, and Unicode lower-casing
+ *    folds characters such as the Kelvin sign into a plain `k`, so a declaration could clear a
+ *    street it does not spell. And an `EMAIL <path> <address>` line clears the address the floor's
+ *    pattern matched, not a longer run before it: the engine extends a match back over `.`, `%`,
+ *    `+` and `-`, so a declared address that begins with one of those characters cleared that longer run there.
  *
  * A detector here is the plug-in form, so each finding is a declared place and a rule from the
  * engine's set, with no field that could carry the value it matched.
  */
 
-import { lstatSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 
 import {
@@ -214,7 +227,7 @@ const checkId: FieldCheck = (field, allow) => {
 };
 
 /** XAD-1 street, XAD-2 other designation, XAD-3 city, XAD-5 postal code. */
-const checkAddress: FieldCheck = (field, allow) => {
+const checkAddress: FieldCheck = (field) => {
   const out: PhiRule[] = [];
   for (const rep of field.split("~")) {
     const comps = rep.split("^");
@@ -222,8 +235,9 @@ const checkAddress: FieldCheck = (field, allow) => {
       if (c === undefined || c.trim().length === 0 || isInterpolated(c)) continue;
       const value = firstSubcomponent(c).trim();
       if (value.length === 0) continue;
-      // The engine stores an `ADDRESS` line lowercased.
-      if (allow.addresses.has(value.toLowerCase())) continue;
+      // Compared upper-cased against this file's own reading of the `ADDRESS` lines (see the
+      // banner); the engine's lower-cased set is not used.
+      if (DECLARED.addresses.has(value.toUpperCase())) continue;
       out.push("address");
     }
   }
@@ -308,52 +322,134 @@ const HL7_DETECTOR: PhiDetector = {
 /** The dashed Social Security number shape the floor reads. */
 const DASHED_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
 
+/** The email pattern the engine's floor uses, so a match here is a match there. */
+const EMAIL_SHAPE = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
+
+/** The engine's reading of an address: the match extended back over the run of characters before it. */
+function withRunBefore(text: string, index: number, matched: string): string {
+  let start = index;
+  while (/[\w.%+-]/.test(text.charAt(start - 1))) start -= 1;
+  return text.slice(start, index) + matched;
+}
+
 /**
  * The rules this repository held before the engine, kept: a dashed Social Security number shape is
  * a finding even when an `ID` line declares it (the engine clears that one, and reports every other
- * dashed shape itself), and an `EMAIL` line that names no path refuses the run.
+ * dashed shape itself), and an address a path-scoped `EMAIL` line clears only through the engine's
+ * longer reading of the match is still a finding.
  */
 const FLOOR_DETECTOR: PhiDetector = {
   name: "floor",
-  places: ["(ssn)"],
-  detect({ text, allow }) {
-    if (allow.emails.size > 0) {
-      throw new Error("an EMAIL line in the allow-list names no path");
-    }
+  places: ["(ssn)", "(email)"],
+  detect({ path, text, allow }) {
     const out: PhiFinding[] = [];
     for (const m of text.matchAll(DASHED_SSN)) {
       const value = m[0];
       if (!allow.ids.has(value.toUpperCase()) && !allow.ids.has(value.replace(/\D/g, ""))) continue;
       out.push({ place: "(ssn)", rule: "ssn", line: lineAt(text, m.index) });
     }
+    const fileEmails = allow.fileEmails.get(path);
+    for (const m of text.matchAll(EMAIL_SHAPE)) {
+      if (allow.emailDomains.has((m[1] ?? "").toLowerCase())) continue;
+      const matched = m[0].toLowerCase();
+      // Cleared as this repository always cleared it: the matched address, in its declared file.
+      if (fileEmails?.has(matched) === true) continue;
+      const longer = withRunBefore(text, m.index, m[0]).toLowerCase();
+      // Reported here only when the engine clears it, so a finding is never raised twice.
+      if (fileEmails?.has(longer) === true || allow.emails.has(longer)) {
+        out.push({ place: "(email)", rule: "email", line: lineAt(text, m.index) });
+      }
+    }
     return out;
   },
 };
 
+/** The repository root: the engine's own default, the working directory. */
+const REPO_ROOT = process.cwd();
+
 /**
- * The paths named on the command line that are symbolic links. `--allow-fixture` takes the next
- * argument as its value; every other argument that is not a flag is a named path.
+ * This file's reading of the allow-list where it differs from the engine's: the `ADDRESS` lines,
+ * upper-cased, and the line numbers of `EMAIL` lines that name no path. A missing allow-list is
+ * left to the engine, which refuses it.
  */
-function namedLinks(argv: readonly string[]): string[] {
-  const links: string[] = [];
+function readDeclarations(): { addresses: Set<string>; pathlessEmailLines: number[] } {
+  const addresses = new Set<string>();
+  const pathlessEmailLines: number[] = [];
+  const listPath = join(REPO_ROOT, "scripts", "phi-allow-list.txt");
+  if (!existsSync(listPath)) return { addresses, pathlessEmailLines };
+  readFileSync(listPath, "utf8")
+    .split(/\r?\n/)
+    .forEach((raw, index) => {
+      const line = raw.trim();
+      if (line.length === 0 || line.startsWith("#")) return;
+      const [tag, ...rest] = line.split(/\s+/);
+      if (tag === "ADDRESS" && rest.length > 0) addresses.add(rest.join(" ").toUpperCase());
+      if (tag === "EMAIL" && rest.length < 2) pathlessEmailLines.push(index + 1);
+    });
+  return { addresses, pathlessEmailLines };
+}
+
+const DECLARED = readDeclarations();
+
+/**
+ * The paths named on the command line, split as the engine splits them: `--staged` and
+ * `--allow-fixture <path>` are flags, every argument after `--` is a path, any other argument
+ * starting `--` is left for the engine to refuse as an unknown flag, and the rest are paths.
+ */
+function namedPaths(argv: readonly string[]): string[] {
+  const paths: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
+    if (arg === "--") {
+      paths.push(...argv.slice(i + 1));
+      break;
+    }
+    if (arg === "--staged") continue;
     if (arg === "--allow-fixture") {
       i++;
       continue;
     }
     if (arg.startsWith("--")) continue;
-    try {
-      if (lstatSync(arg).isSymbolicLink()) links.push(arg);
-    } catch {
-      // A path that does not exist is the engine's to refuse.
-    }
+    paths.push(arg);
   }
-  return links;
+  return paths;
 }
 
-const links = namedLinks(process.argv.slice(2));
-if (links.length > 0) {
+/** Whether `abs` is a symbolic link; a path that does not exist is not one. */
+function isLink(abs: string): boolean {
+  try {
+    return lstatSync(abs).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a named path reaches its file through a symbolic link. It is resolved against the
+ * repository root first, as the engine resolves it. Inside the repository every component below
+ * the root is checked; outside it, the last component is.
+ */
+function passesThroughLink(arg: string): boolean {
+  const abs = isAbsolute(arg) ? resolve(arg) : resolve(REPO_ROOT, arg);
+  const rel = relative(REPO_ROOT, abs);
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return isLink(abs);
+  let current = REPO_ROOT;
+  for (const part of rel.split(sep)) {
+    current = join(current, part);
+    if (isLink(current)) return true;
+  }
+  return false;
+}
+
+const links = namedPaths(process.argv.slice(2)).filter(passesThroughLink);
+if (DECLARED.pathlessEmailLines.length > 0) {
+  process.stderr.write(
+    `[phi-scan] refusing the scan: scripts/phi-allow-list.txt line(s) ` +
+      `${DECLARED.pathlessEmailLines.join(", ")}: an EMAIL entry needs a path and an address ` +
+      `("EMAIL <path> <address>"). Without a path it would clear the address in every file.\n`,
+  );
+  process.exitCode = 2;
+} else if (links.length > 0) {
   process.stderr.write(
     `[phi-scan] refusing the scan: ${String(links.length)} named path(s) cannot be scanned:\n` +
       links.map((p) => `  - ${p} (a symbolic link)\n`).join("") +

@@ -1374,7 +1374,7 @@ describe("phi-scan: the EMAIL allow-list entry, and exactly how far it reaches",
 
     const r = runIn(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toContain('detector "floor"');
+    expect(r.stderr).toContain("EMAIL entry needs a path");
   });
 });
 
@@ -1809,5 +1809,110 @@ describe("phi-scan: the old scanner's rules are kept on the shared engine", () =
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("a symbolic link");
     expect(r.stdout).not.toMatch(/OK/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A named path is read the way the engine reads it, so no spelling steps around the link check
+// ---------------------------------------------------------------------------
+
+describe("phi-scan: no spelling of a named path steps around the link refusal", () => {
+  /** A repo whose `src/link.ts` is a link to a clean file inside it, and `src/out.txt` one outside. */
+  function linkedRepo(): string {
+    const root = makeRepo();
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), "phi-scan-outside-")));
+    repos.push(outside);
+    writeFileSync(join(outside, "clean.txt"), "nothing to see\n");
+    symlinkSync("ordinary.ts", join(root, "src", "link.ts"));
+    symlinkSync(join(outside, "clean.txt"), join(root, "src", "out.txt"));
+    return root;
+  }
+
+  it.each([
+    ["a trailing slash", ["src/link.ts/"]],
+    ["a trailing dot after a link to a file outside the repo", ["src/out.txt/."]],
+    ["a .. that lands on a link", ["nope/../src/out.txt"]],
+    ["a link through a linked directory", ["srclink/ordinary.ts"]],
+  ])("refuses %s (exit 2)", (_label, args) => {
+    const root = linkedRepo();
+    symlinkSync("src", join(root, "srclink"));
+    const r = runIn(root, args);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain("a symbolic link");
+    expect(r.stdout).not.toMatch(/OK/);
+  });
+
+  it("refuses a link whose name starts with -- when it follows --", () => {
+    const root = linkedRepo();
+    symlinkSync(join("src", "ordinary.ts"), join(root, "--lk"));
+    const r = runIn(root, ["--", "--lk"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain("a symbolic link");
+  });
+
+  it("CONTROL: the regular file a link points at is still read (exit 0)", () => {
+    const root = linkedRepo();
+    const r = runIn(root, ["src/ordinary.ts/../ordinary.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+  });
+});
+
+describe("phi-scan: the allow-list is read as this repository read it", () => {
+  /** Append lines to a throwaway repo's allow-list. */
+  function declare(root: string, ...lines: string[]): void {
+    const allow = join(root, "scripts", "phi-allow-list.txt");
+    writeFileSync(allow, `${readFileSync(allow, "utf8")}\n${lines.join("\n")}\n`);
+  }
+
+  it("an EMAIL line with no path refuses the run and names that line, not a file", () => {
+    const root = makeRepo();
+    declare(root, `EMAIL ${REAL_EMAIL}`);
+    const lineNo =
+      readFileSync(join(root, "scripts", "phi-allow-list.txt"), "utf8")
+        .split("\n")
+        .findIndex((l) => l.startsWith("EMAIL ") && l.trim().split(/\s+/).length === 2) + 1;
+    const r = runIn(root, ["src/ordinary.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain(`line(s) ${String(lineNo)}`);
+    expect(r.stderr).toContain("EMAIL entry needs a path");
+    expect(r.stderr).not.toContain("src/ordinary.ts");
+    expect(r.stderr).not.toContain(REAL_EMAIL);
+  });
+
+  it("an ADDRESS line clears only the street it spells, not one Unicode lower-casing folds into it", () => {
+    const root = makeRepo();
+    // The Kelvin sign, which lower-cases to a plain `k`.
+    declare(root, "ADDRESS K ST");
+    const segment = [
+      ["PI", "D"].join(""),
+      "1",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ["K", "St"].join(" "),
+    ];
+    writeFileSync(join(root, "src", "street.ts"), `export const s = "${segment.join("|")}";\n`);
+    const r = runIn(root, ["src/street.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(findings(r.stderr)).toContain(finding("PID-11", ADDRESS_RULE));
+  });
+
+  it("a path-scoped EMAIL line clears the address the pattern matched, not a longer run before it", () => {
+    const root = makeRepo();
+    const declared = [".desk", "corp-sample.io"].join("@");
+    declare(root, `EMAIL src/m.ts ${declared}`);
+    writeFileSync(join(root, "src", "m.ts"), `export const m = "${declared}";\n`);
+    const r = runIn(root, ["src/m.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(findings(r.stderr)).toContain(
+      finding("(email)", "email address not declared synthetic in the allow-list, detector floor"),
+    );
+    expect(r.stderr).not.toContain(declared);
   });
 });
