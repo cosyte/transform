@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProperty, isPrimitive, FhirDecimal } from "@cosyte/fhir";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import { toFhirQuantity, createNamingSystem, ISSUE_CODES } from "../../src/index.js";
 import { embedAndValidate } from "../_support/fhir.js";

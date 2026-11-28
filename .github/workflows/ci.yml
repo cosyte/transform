@@ -85,7 +85,11 @@ jobs:
 
   # The house checks from @cosyte/script-utils, plus `pnpm check:process`, which fails when a
   # build, test, lint, typecheck or format script stops delegating exactly to the shared
-  # @cosyte/process, or when cosyte-process.config.json is invalid.
+  # @cosyte/process, or when cosyte-process.config.json is invalid, and the two docs checks:
+  # `pnpm check:docs-content` holds docs-content/ to its structure, and
+  # `pnpm check:docs-reference` fails when the API reference committed in docs-content/api/
+  # differs from a fresh generation from the TSDoc, or an export has no TSDoc summary. Regenerate
+  # it with `pnpm docs:reference` and commit the pages with the change that moved them.
   standards:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -102,3 +106,4 @@ jobs:
       - run: pnpm check:catalog
       - run: pnpm check:process
       - run: pnpm check:docs-content
+      - run: pnpm check:docs-reference

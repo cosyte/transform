@@ -11,7 +11,7 @@ import { serializeResource, parseResource, getProperty, isList, isComplex } from
 
 import { createNamingSystem } from "../../src/terminology/naming-system.js";
 import { toFhir, type TransformResult } from "../../src/messages/to-fhir.js";
-import type { TransformIssue } from "../../src/diagnostics/issue.js";
+import { type TransformIssue } from "../../src/diagnostics/issue.js";
 
 /** Build one segment string placing each value at its 1-indexed HL7 field position. */
 export function segment(name: string, fields: Readonly<Record<number, string>>): string {

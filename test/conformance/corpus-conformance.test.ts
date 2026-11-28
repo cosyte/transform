@@ -18,7 +18,7 @@ import {
   observedPairs,
 } from "../../scripts/conformance/check.js";
 import { PUBLISHED_MESSAGE_NAMES } from "../../scripts/conformance/corpus.js";
-import type { ConformanceResult, Finding } from "../../scripts/conformance/harness.js";
+import { type ConformanceResult, type Finding } from "../../scripts/conformance/harness.js";
 import { liveResult, publishedResult, register, type Mutable } from "../_support/conformance.js";
 
 /** A deep, structurally-shared-nothing copy, so a mutation cannot reach the memoized run. */

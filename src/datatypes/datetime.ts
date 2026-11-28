@@ -36,12 +36,12 @@
  * @packageDocumentation
  */
 
-import type { TS } from "@cosyte/hl7";
+import { type TS } from "@cosyte/hl7";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformOptions } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformOptions } from "../terminology/context.js";
 
 function pad(value: number, width: number): string {
   return String(value).padStart(width, "0");

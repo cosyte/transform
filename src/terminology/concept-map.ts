@@ -45,9 +45,9 @@ import {
   toFhirCodeableConcept,
   type CodedElement,
 } from "../datatypes/codeable-concept.js";
-import type { TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "./context.js";
+import { type TransformIssue } from "../diagnostics/issue.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "./context.js";
 
 // ── Target CodeSystem canonical URIs (all license-clean HL7 THO / v3) ────────────────────────────
 
@@ -74,11 +74,23 @@ export const ALLERGY_INTOLERANCE_TYPE_SYSTEM = "http://hl7.org/fhir/allergy-into
 /** FHIR R4 `AllergyIntoleranceCriticality` CodeSystem URI (the IG's AL1-4 criticality target). */
 export const ALLERGY_INTOLERANCE_CRITICALITY_SYSTEM =
   "http://hl7.org/fhir/allergy-intolerance-criticality";
-/** HL7 v2 Table 0335 (Repeat Pattern) THO CodeSystem URI. */
+/**
+ * HL7 v2 Table 0335 (Repeat Pattern) THO CodeSystem URI.
+ *
+ * @internal
+ */
 export const V2_0335_SYSTEM = "http://terminology.hl7.org/CodeSystem/v2-0335";
-/** HL7 v2 Table 0528 (Event Related Period) THO CodeSystem URI. */
+/**
+ * HL7 v2 Table 0528 (Event Related Period) THO CodeSystem URI.
+ *
+ * @internal
+ */
 export const V2_0528_SYSTEM = "http://terminology.hl7.org/CodeSystem/v2-0528";
-/** HL7 v3 TimingEvent CodeSystem URI: the half of FHIR's `EventTiming` value set the IG targets. */
+/**
+ * HL7 v3 TimingEvent CodeSystem URI: the half of FHIR's `EventTiming` value set the IG targets.
+ *
+ * @internal
+ */
 export const V3_TIMING_EVENT_SYSTEM = "http://terminology.hl7.org/CodeSystem/v3-TimingEvent";
 
 /** A translated FHIR target coding: the target CodeSystem URI + code, and the IG's target display. */
@@ -890,6 +902,8 @@ export const ALLERGY_ORIGINAL_CRITICALITY_VALUE_MAP: CodedValueMap = valueMap(
  * // translateBound({ identifier: "ACM" }, TIMING_EVENT_VALUE_MAP)?.code; // "ACM"
  * // translateBound({ identifier: "IC" }, TIMING_EVENT_VALUE_MAP);        // undefined (no v3 target)
  * ```
+ *
+ * @internal
  */
 export const TIMING_EVENT_VALUE_MAP: CodedValueMap = valueMap(
   "table-hl70528-to-v3-timingevent",
@@ -981,6 +995,8 @@ function isRepeatPatternRow(code: string): boolean {
  * // isRepeatPatternCode("PRNQ4H"); // true  (the PRNxxx row over the Q<integer>H row)
  * // isRepeatPatternCode("ZZZ");    // false (no row: never asserted as a v2-0335 concept)
  * ```
+ *
+ * @internal
  */
 export function isRepeatPatternCode(code: string): boolean {
   if (isRepeatPatternRow(code)) return true;

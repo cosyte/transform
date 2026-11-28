@@ -490,7 +490,9 @@ The stable code. One of [ISSUE\_CODES](#issue_codes).
 
 > `readonly` `optional` **fhirPath?**: `string`
 
-The FHIR path this issue concerns (e.g. `Identifier.system`), when applicable.
+The FHIR path this issue concerns (e.g. `Identifier.system`), when applicable. A bracketed
+part names an extension or a choice type (`extension[patient-animal]`, `value[x]`), never a
+numeric index.
 
 ##### message
 
@@ -509,6 +511,14 @@ The `OperationOutcome`-style severity, fixed per code.
 > `readonly` **v2Location**: `string`
 
 The v2 source location: a segment / field / component **index**, never a value.
+
+Each part has its own base. A field or component number (`PID.8`, `TS.1`, `OBX[2].5`) is the
+number the standard assigns, so it is **1-based**. An occurrence index in brackets that counts
+one segment's repeats (`NK1[0]`, `OBX[2]`, `AL1[0]`) is one we count, so it is **0-based**,
+except on `TRANSFORM_SEGMENT_NOT_EMITTED` and `TRANSFORM_SEGMENT_NO_IG_MAP`, where `NAME[k]`
+is **1-based** among that name's occurrences and `[#n]` is the **1-based** position of the
+segment in the message. The same segment can therefore read `NK1[0]` on one code and `NK1[1]`
+on those two.
 
 ***
 
@@ -1880,7 +1890,7 @@ HL7 v3 RouteOfAdministration CodeSystem URI (the IG's remap target for the six c
 
 ### VERSION
 
-> `const` **VERSION**: `string` = `"0.1.5"`
+> `const` **VERSION**: `string` = `"0.2.5"`
 
 Package version marker exported from the `@cosyte/transform` root.
 

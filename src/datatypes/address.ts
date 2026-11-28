@@ -17,12 +17,12 @@
  * @packageDocumentation
  */
 
-import type { XAD } from "@cosyte/hl7";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type XAD } from "@cosyte/hl7";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
+import { type ConvertResult } from "../diagnostics/result.js";
 import { arr, object, text } from "./build.js";
 
 /** HL7 v2 Table 0190 address-type code → FHIR `address-use`, exactly per the IG HL70190→address-use map. */

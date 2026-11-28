@@ -22,7 +22,7 @@
  * @packageDocumentation
  */
 
-import type { HD } from "@cosyte/hl7";
+import { type HD } from "@cosyte/hl7";
 
 /**
  * The HL7 v2 Table 0203 identifier-type code system canonical URI: used to build `Identifier.type`.

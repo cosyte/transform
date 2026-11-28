@@ -12,10 +12,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  PHONE_SUBSTITUTIONS,
   PUBLISHED_MESSAGE_NAMES,
   escapeForPhiGate,
   findPublishedManglings,
+  phoneSubstitutedFields,
   segmentsFromPublishedBlock,
+  substituteFictionalPhones,
   unescapeHtml,
 } from "../../scripts/conformance/corpus.js";
 import { corpus } from "../_support/conformance.js";
@@ -145,6 +148,115 @@ describe("I1: every corpus fixture carries its provenance", () => {
     // anything else in the corpus.
     const plain = "OBX|1|NM|8302-2^Body Height^LN||190|cm^centimeter^UCUM|||||F|";
     expect(escapeForPhiGate(plain)).toBe(plain);
+  });
+});
+
+/**
+ * Every run of seven or more digits, with the separators a telephone number is written with, that
+ * sits in a field the corpus carries a telephone number in. A time-zone offset (`-0500`) or an id
+ * is not a telephone number, so the scan reads only these fields.
+ */
+const PHONE_FIELDS = [
+  "PID-13",
+  "PID-14",
+  "SCH-13",
+  "SCH-17",
+  "ORC-14",
+  "ORC-23",
+  "OBR-17",
+  "PRT-15",
+];
+
+/** Whether a number, read as its digits, is in the fictional block 555-0100 to 555-0199. */
+function isFictional(digits: string): boolean {
+  const local = digits.length === 11 && digits.startsWith("1") ? digits.slice(4) : digits.slice(-7);
+  return (
+    (digits.length === 7 || digits.length === 10 || digits.length === 11) &&
+    /^55501\d\d$/.test(local)
+  );
+}
+
+/** The telephone numbers a field carries: each XTN repetition's first component and its 6^7. */
+function phonesIn(field: string): string[] {
+  const out: string[] = [];
+  for (const repetition of field.split("~")) {
+    const parts = repetition.split("^");
+    const first = (parts[0] ?? "").replace(/\D/g, "");
+    if (first.length > 0) out.push(first);
+    const local = (parts[6] ?? "").replace(/\D/g, "");
+    if (local.length > 0) out.push(`${(parts[5] ?? "").replace(/\D/g, "")}${local}`);
+  }
+  return out;
+}
+
+describe("I1b: the corpus's telephone numbers are fictional, and every replaced line is declared", () => {
+  it("leaves no number outside the fictional block in a field that carries one", () => {
+    const outside: string[] = [];
+    let seen = 0;
+    for (const message of corpus().messages) {
+      for (const segment of message.segments) {
+        const fields = segment.split("|");
+        fields.forEach((field, index) => {
+          if (!PHONE_FIELDS.includes(`${fields[0] ?? ""}-${String(index)}`)) return;
+          for (const digits of phonesIn(field)) {
+            seen += 1;
+            if (!isFictional(digits))
+              outside.push(`${message.name} ${fields[0] ?? ""}-${String(index)}`);
+          }
+        });
+      }
+    }
+    expect(outside).toEqual([]);
+    // The scan read every number the corpus carries in those fields, so the empty list above is
+    // not a scan that found no fields.
+    expect(seen).toBe(29);
+  });
+
+  it("leaves no published number behind, so a second substitution changes nothing", () => {
+    for (const message of corpus().messages) {
+      for (const line of message.publishedLines) {
+        expect(substituteFictionalPhones(line), message.name).toBe(line);
+      }
+    }
+  });
+
+  it("declares exactly the lines that carry a fictional number, with their fields", () => {
+    const c = corpus();
+    expect(c.phoneSubstitutions.reason.length).toBeGreaterThan(0);
+    const fictional = PHONE_SUBSTITUTIONS.map((s) => s.fictional);
+    const carrying: string[] = [];
+    for (const message of c.messages) {
+      message.publishedLines.forEach((line, index) => {
+        if (fictional.some((f) => line.includes(f)))
+          carrying.push(`${message.name}:${String(index + 1)}`);
+      });
+    }
+    expect(c.phoneSubstitutions.entries.map((e) => `${e.message}:${String(e.line)}`)).toEqual(
+      carrying,
+    );
+    for (const entry of c.phoneSubstitutions.entries) {
+      expect(entry.reason.length).toBeGreaterThan(0);
+      const line =
+        c.messages.find((m) => m.name === entry.message)?.publishedLines[entry.line - 1] ?? "";
+      for (const field of entry.fields.split(",")) expect(PHONE_FIELDS).toContain(field);
+      // Put back, each published run is in a declared field again.
+      let published = line;
+      for (const { published: from, fictional: to } of PHONE_SUBSTITUTIONS) {
+        published = published.split(to).join(from);
+      }
+      expect(phoneSubstitutedFields(published)).toBe(entry.fields);
+    }
+  });
+
+  it("MUTATION: each substitution keeps the shape of the number it replaces", () => {
+    for (const { published, fictional } of PHONE_SUBSTITUTIONS) {
+      expect(fictional.length).toBe(published.length);
+      expect(fictional.replace(/\d/g, "9")).toBe(published.replace(/\d/g, "9"));
+      expect(substituteFictionalPhones(`OBX|1|${published}|`)).toBe(`OBX|1|${fictional}|`);
+    }
+    // A line with no published number is returned untouched.
+    const plain = "OBX|1|NM|8302-2^Body Height^LN||190|cm^centimeter^UCUM|||||F|";
+    expect(substituteFictionalPhones(plain)).toBe(plain);
   });
 });
 

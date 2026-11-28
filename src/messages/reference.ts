@@ -11,10 +11,10 @@
  * @packageDocumentation
  */
 
-import type { Field } from "@cosyte/hl7";
+import { type Field } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex } from "@cosyte/fhir";
 
-import type { TransformOptions } from "../terminology/context.js";
+import { type TransformOptions } from "../terminology/context.js";
 import { V2_0203_SYSTEM } from "../terminology/naming-system.js";
 
 /** The FHIR `data-absent-reason` extension canonical URL. */
@@ -29,6 +29,8 @@ const DATA_ABSENT_REASON_URL = "http://hl7.org/fhir/StructureDefinition/data-abs
  * // const ids = new IdAllocator({ generateId: () => "1-2-3" });
  * // ids.next(); // "urn:uuid:1-2-3"
  * ```
+ *
+ * @internal
  */
 export class IdAllocator {
   private readonly gen: () => string;
@@ -57,6 +59,8 @@ export class IdAllocator {
  * ```ts
  * // reference("urn:uuid:1-2-3") -> { reference: "urn:uuid:1-2-3" }
  * ```
+ *
+ * @internal
  */
 export function reference(fullUrl: string): FhirComplex {
   return complex([{ name: "reference", value: primitive(fullUrl) }]);
@@ -73,6 +77,8 @@ export function reference(fullUrl: string): FhirComplex {
  * ```ts
  * // coding("http://terminology.hl7.org/CodeSystem/v3-ActCode", "IMP", "inpatient encounter")
  * ```
+ *
+ * @internal
  */
 export function coding(
   system: string,
@@ -103,6 +109,8 @@ export function coding(
  * ```ts
  * // orderIdentifier("PLACER123", "PLAC") -> { type: { coding: [{ system: v2-0203, code: "PLAC" }] }, value: "PLACER123" }
  * ```
+ *
+ * @internal
  */
 export function orderIdentifier(value: string, typeCode: string): FhirComplex | undefined {
   if (value === "") return undefined;
@@ -194,6 +202,8 @@ export function withCodeableText(concept: FhirComplex, textValue: string): FhirC
  * ```ts
  * // used for MessageHeader.source.endpoint when MSH-3 is an app name, not a URL
  * ```
+ *
+ * @internal
  */
 export function dataAbsent(reasonCode: string): ReturnType<typeof primitive> {
   return primitive(undefined, { extension: [dataAbsentReason(reasonCode)] });
@@ -218,6 +228,8 @@ function dataAbsentReason(reasonCode: string): FhirComplex {
  * // used for SampledData.origin, which R4 requires and the IG's NA map has no source row for
  * // dataAbsentComplex("unknown"); // { extension: [{ url: …/data-absent-reason, valueCode: "unknown" }] }
  * ```
+ *
+ * @internal
  */
 export function dataAbsentComplex(reasonCode: string): FhirComplex {
   return complex([{ name: "extension", value: list([dataAbsentReason(reasonCode)]) }]);

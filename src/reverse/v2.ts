@@ -15,9 +15,13 @@
  * @packageDocumentation
  */
 
-import type { RawField } from "@cosyte/hl7";
+import { type RawField } from "@cosyte/hl7";
 
-/** One repetition of a field: its components, in order, `undefined` for an absent component. */
+/**
+ * One repetition of a field: its components, in order, `undefined` for an absent component.
+ *
+ * @internal
+ */
 export type V2Components = readonly (string | undefined)[];
 
 /** A component with a single subcomponent, or an empty component for absent content. */
@@ -34,6 +38,8 @@ function component(value: string | undefined): { subcomponents: readonly string[
  * ```ts
  * // v2Field([["Public", "Jane"]]) -> a PID-5 field that serializes as `Public^Jane`
  * ```
+ *
+ * @internal
  */
 export function v2Field(repetitions: readonly V2Components[]): RawField | undefined {
   const present = repetitions.filter((components) =>
@@ -61,6 +67,8 @@ export function v2Field(repetitions: readonly V2Components[]): RawField | undefi
  * ```ts
  * // segmentFields(new Map([[3, mrnField], [5, nameField]])) -> ["", "", mrnField, "", nameField]
  * ```
+ *
+ * @internal
  */
 export function segmentFields(
   byPosition: ReadonlyMap<number, RawField>,
@@ -90,6 +98,8 @@ const FHIR_DATETIME =
  * // v2Timestamp("2026-01-02") -> "20260102"
  * // v2Timestamp("2026-01-02T10:15:00-05:00") -> "20260102101500-0500"
  * ```
+ *
+ * @internal
  */
 export function v2Timestamp(value: string): string | undefined {
   const parts = FHIR_DATETIME.exec(value);
@@ -118,6 +128,8 @@ export function v2Timestamp(value: string): string | undefined {
  * // v2Date("1980-01-15") -> "19800115"
  * // v2Date("1980-01-15T10:00:00-05:00") -> undefined
  * ```
+ *
+ * @internal
  */
 export function v2Date(value: string): string | undefined {
   return value.includes("T") ? undefined : v2Timestamp(value);
@@ -137,6 +149,8 @@ const V2_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?$/;
  * // v2Number("120.50") -> "120.50"   (trailing-zero precision preserved)
  * // v2Number("1e3") -> undefined
  * ```
+ *
+ * @internal
  */
 export function v2Number(raw: string): string | undefined {
   return V2_NUMBER.test(raw) ? raw : undefined;

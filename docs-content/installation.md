@@ -23,8 +23,11 @@ zero**: it depends only on two Cosyte siblings.
 ## Install
 
 ```bash
-npm install @cosyte/transform @cosyte/hl7 @cosyte/fhir
+npm install --save-exact @cosyte/transform @cosyte/hl7 @cosyte/fhir
 ```
+
+Every release below 1.0 is a patch, a change a caller must act on included, so a caret range does
+not protect you from a break. `--save-exact` records the exact version.
 
 ## Peer dependencies
 

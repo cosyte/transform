@@ -21,14 +21,14 @@
  * @packageDocumentation
  */
 
-import type { Segment, Visit } from "@cosyte/hl7";
+import { type Segment, type Visit } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { V2_0203_SYSTEM } from "../terminology/naming-system.js";
 import { coding, reference } from "./reference.js";
 import { viewTimestampIssues } from "./view-timestamp.js";
@@ -100,6 +100,8 @@ function buildClass(
  * import { parseHL7 } from "@cosyte/hl7";
  * // const { value } = buildEncounter(parseHL7(raw).visit!, "urn:uuid:1-2-3", {});
  * ```
+ *
+ * @internal
  */
 export function buildEncounter(
   visit: Visit,

@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 
-import type { ConformanceResult } from "./harness.js";
+import { type ConformanceResult } from "./harness.js";
 
 /**
  * The generated machine-readable result, relative to the repository root, with forward slashes on
