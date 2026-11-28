@@ -8,6 +8,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -82,6 +83,17 @@ export function readme(): string {
   return readFileSync(join(REPO_ROOT, "README.md"), "utf8");
 }
 
+/** The file tsx's `bin` field names, resolved from its own manifest. */
+const TSX_CLI = ((): string => {
+  const manifestPath = createRequire(join(REPO_ROOT, "package.json")).resolve("tsx/package.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    bin?: string | Record<string, string>;
+  };
+  const bin = typeof manifest.bin === "string" ? manifest.bin : manifest.bin?.["tsx"];
+  if (bin === undefined) throw new Error("tsx declares no bin");
+  return join(dirname(manifestPath), bin);
+})();
+
 /** What a spawned run of the conformance entry point produced. */
 export interface RunOutcome {
   readonly code: number;
@@ -97,9 +109,11 @@ export interface RunOutcome {
  * @returns The exit code and output.
  */
 export function runConformanceCli(root: string, extra: readonly string[] = []): RunOutcome {
+  // Started with the running Node and tsx's own entry file, not `node_modules/.bin/tsx`: that is a
+  // shell script, which Windows cannot start without a shell.
   const result = spawnSync(
-    join(REPO_ROOT, "node_modules", ".bin", "tsx"),
-    [join(REPO_ROOT, "scripts", "conformance", "run.ts"), "--repo-root", root, ...extra],
+    process.execPath,
+    [TSX_CLI, join(REPO_ROOT, "scripts", "conformance", "run.ts"), "--repo-root", root, ...extra],
     { cwd: REPO_ROOT, encoding: "utf8", shell: false },
   );
   return { code: result.status ?? -1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };

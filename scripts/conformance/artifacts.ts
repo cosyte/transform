@@ -12,15 +12,18 @@
  */
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 
 import type { ConformanceResult } from "./harness.js";
 
-/** The generated machine-readable result, relative to the repository root. */
-export const RESULT_PATH = join("documentation", "conformance", "result.json");
+/**
+ * The generated machine-readable result, relative to the repository root, with forward slashes on
+ * every system: the README names it that way, and `join` accepts it as a segment on Windows too.
+ */
+export const RESULT_PATH = posix.join("documentation", "conformance", "result.json");
 
 /** The generated human-readable result, relative to the repository root. */
-export const REPORT_PATH = join("documentation", "conformance", "report.md");
+export const REPORT_PATH = posix.join("documentation", "conformance", "report.md");
 
 /**
  * Serialize a measurement exactly as the committed artifact carries it.

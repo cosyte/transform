@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { DEFAULT_NUM_RUNS, resolvePropertyRun } from "@cosyte/test-utils";
 import { cosyteVitest } from "@cosyte/vitest-config";
+import { configDefaults } from "vitest/config";
 
 /** The coverage metrics `quality-floor.json` holds, each a percentage. */
 interface CoverageFloor {
@@ -43,6 +44,42 @@ const FLOOR: CoverageFloor = (
  */
 const propertyDepth = Math.max(1, resolvePropertyRun({}).numRuns / DEFAULT_NUM_RUNS);
 
+/**
+ * Test files left out on Windows, each with its reason. The PHI scan and the docs samples are
+ * development and release tools run on Linux in CI, in the pre-commit hook, and before a publish;
+ * the library's own tests run on every system.
+ *
+ * - `test/scripts/phi-scan.test.ts` and `test/scripts/phi-scan-corpus.test.ts`: they start the
+ *   scanner through `node_modules/.bin/tsx`, a shell script Windows starts only through a shell,
+ *   and build symbolic links, FIFOs and permission bits Windows does not have.
+ * - `test/docs-content.test.ts`: it runs a bare `pnpm build`, a `.cmd` launcher Windows cannot
+ *   start without a shell, and its sample runner imports the build by an absolute path Node's ESM
+ *   loader refuses on Windows. The samples also run against the packed tarball before a publish.
+ */
+const WINDOWS_EXCLUDES: readonly string[] = [
+  "test/scripts/phi-scan.test.ts",
+  "test/scripts/phi-scan-corpus.test.ts",
+  "test/docs-content.test.ts",
+];
+
+/**
+ * Test files left out under Deno, each with its reason. The suite runs there with no `node` on
+ * PATH, so a test that starts a TypeScript script as a process has Deno run it, and Deno does not
+ * resolve a `.js` import to its `.ts` source as tsx does.
+ *
+ * - `test/conformance/unobtainable-inputs.test.ts`: it starts `scripts/conformance/run.ts`.
+ * - `test/docs-content.test.ts`: it runs `pnpm build`, whose build tool needs Node.
+ */
+const DENO_EXCLUDES: readonly string[] = [
+  "test/conformance/unobtainable-inputs.test.ts",
+  "test/docs-content.test.ts",
+];
+
+const runtimeExcludes = [
+  ...(process.platform === "win32" ? WINDOWS_EXCLUDES : []),
+  ...("Deno" in globalThis ? DENO_EXCLUDES : []),
+];
+
 const COVERAGE_DIRS = ["datatypes", "diagnostics", "terminology", "messages", "reverse"];
 
 export default cosyteVitest({
@@ -63,12 +100,14 @@ export default cosyteVitest({
     // is a thin and incidental backstop here: it cannot see the loss of a property that a trivial
     // test reaching the same lines replaces. Change this line only deliberately.
     include: ["test/**/*.test.ts", "src/**/*.test.ts"],
+    ...(runtimeExcludes.length > 0
+      ? { exclude: [...configDefaults.exclude, ...runtimeExcludes] }
+      : {}),
     // Twice vitest's 5 s default for a test: the property and fuzz suites and the cases that build
     // the package or spawn tsx run whole message corpora per case and need the room on a busy CI
     // runner. The hook timeout is left at vitest's own default, which is already 10 s. A deeper
     // property run scales the budget with its depth, so the nightly run is not cut off by a budget
     // set for a pull request's cases; on a pull request the depth is 1.
     testTimeout: 10_000 * propertyDepth,
-
   },
 });
