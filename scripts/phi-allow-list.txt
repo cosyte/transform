@@ -94,9 +94,9 @@ ADDRESS 02101
 
 # --- Synthetic telephone numbers ---
 #
-# The 555 exchange is the reserved fictional range.
-PHONE 555-1234
-PHONE 555-9999
+# The fictional block 555-0100 to 555-0199, the only numbers a fixture uses.
+PHONE 555-0134
+PHONE 555-0199
 
 # --- Allowed mailboxes: one address, in one file ---
 #
@@ -133,7 +133,8 @@ EMAIL scripts/phi-allow-list.txt hello@cosyte.com
 # licensed, and every identifier in them is a placeholder the guide invented:
 # "Eve Everywoman" is its standing synthetic patient, the addresses are in the
 # reserved 99999 postal code or are obvious placeholders, the telephone numbers
-# are in the reserved 555 exchange or use an unassignable area code, and the one
+# are placeholders this copy replaces with numbers in the fictional block 555-0100
+# to 555-0199 (declared under `phoneSubstitutions` in the corpus file), and the one
 # Social Security Number is an all-zero placeholder in area 000, which the
 # Social Security Administration has never issued and never will. That value is
 # NOT written out anywhere in this file: it is a dashed shape, this scanner
@@ -224,10 +225,12 @@ ADDRESS 12345-2144
 
 # --- The corpus's telephone numbers (PID-13/14) ---
 #
-# 555-8473 and 555-1126 are in the reserved fictional exchange. The MDM_T02's
-# number is in area code 103, which is not assignable under the North American
-# Numbering Plan, so it cannot reach a real telephone either.
-PHONE 555-8473
-PHONE 555-1126
-PHONE (103)144-1441
-PHONE 1443441
+# The guide publishes placeholder numbers outside the fictional block, so the
+# corpus carries a number inside it in each one's place, declared under
+# `phoneSubstitutions` in the corpus file. The MDM_T02's number keeps its area
+# code 103 and its two spellings: the formatted number and the area code beside
+# the local number.
+PHONE 555-0173
+PHONE 555-0126
+PHONE (103)555-0141
+PHONE 5550141

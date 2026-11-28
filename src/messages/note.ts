@@ -31,7 +31,7 @@ import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosy
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type TransformContext } from "../terminology/context.js";
 
 /**
  * The NTE rows the map gives a target this library does not build, paired with that target. Each is

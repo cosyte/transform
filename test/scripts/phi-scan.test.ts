@@ -1272,7 +1272,7 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
     // beside this one.
     const r = scan(
       "declared.ts",
-      `const P = "PID|1||MRN1^^^HOSP^MR||Doe^Jane||19900101|F|||123 Main St^Apt 4^Boston^MA^02101|||555-1234";\n`,
+      `const P = "PID|1||MRN1^^^HOSP^MR||Doe^Jane||19900101|F|||123 Main St^Apt 4^Boston^MA^02101|||555-0134";\n`,
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
   });

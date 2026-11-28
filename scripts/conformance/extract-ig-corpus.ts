@@ -25,8 +25,12 @@ import {
   escapeForPhiGate,
   extractPublishedBlocks,
   findPublishedManglings,
+  PHONE_SUBSTITUTION_REASON,
+  phoneSubstitutedFields,
   segmentsFromPublishedBlock,
+  substituteFictionalPhones,
   type AdditionalEscaping,
+  type PhoneSubstitution,
 } from "./corpus.js";
 
 const SOURCE_URL = "https://hl7.org/fhir/uv/v2mappings/test_conversions.html";
@@ -44,6 +48,7 @@ function main(): void {
   const blocks = extractPublishedBlocks(bytes.toString("utf8"));
 
   const escapingEntries: AdditionalEscaping[] = [];
+  const phoneEntries: PhoneSubstitution[] = [];
   const messages = PUBLISHED_MESSAGE_NAMES.map((name) => {
     const found = blocks.get(name);
     if (found === undefined) throw new Error(`no block extracted for ${name}`);
@@ -64,7 +69,16 @@ function main(): void {
             "reconstitutes the published value character for character.",
         });
       }
-      return escaped;
+      const fields = phoneSubstitutedFields(escaped);
+      if (fields !== "") {
+        phoneEntries.push({
+          message: name,
+          line: index + 1,
+          fields,
+          reason: PHONE_SUBSTITUTION_REASON,
+        });
+      }
+      return substituteFictionalPhones(escaped);
     });
     const segments = segmentsFromPublishedBlock(publishedLines);
     return {
@@ -86,7 +100,8 @@ function main(): void {
         "the rest of the document inside an OBX component and mangles the last two messages. " +
         "`publishedLines` is the page's own lines, in the page's own HTML escaping; the segment " +
         "text is DERIVED from them on every read by `<br />` splitting and unescaping, so there is " +
-        "one committed form and nothing to drift. No message is edited, narrowed or repaired.",
+        "one committed form and nothing to drift. No message is narrowed or repaired; the one edit is " +
+        "the telephone numbers `phoneSubstitutions` declares.",
     },
     additionalEscaping: {
       reason:
@@ -94,6 +109,13 @@ function main(): void {
         "Each entry below is a re-encoding, not an edit: unescaping it returns the published value " +
         "exactly, and `test/conformance/corpus-provenance.test.ts` asserts that it does.",
       entries: escapingEntries,
+    },
+    phoneSubstitutions: {
+      reason:
+        "The lines whose telephone numbers this copy replaces with fictional ones. Each entry names " +
+        "the line and the fields, and `test/conformance/corpus-provenance.test.ts` holds the " +
+        "declaration to the lines.",
+      entries: phoneEntries,
     },
     messages,
   };
@@ -110,6 +132,7 @@ function main(): void {
     );
   }
   console.log(`  additional escaping: ${String(escapingEntries.length)} run(s)`);
+  console.log(`  phone substitutions: ${String(phoneEntries.length)} line(s)`);
 }
 
 main();

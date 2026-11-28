@@ -7,7 +7,7 @@ import {
   serializeResource,
   validateResource,
 } from "@cosyte/fhir";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import { toOperationOutcome, issue, ISSUE_CODES, TRANSFORM_ISSUE_SYSTEM } from "../../src/index.js";
 import { itemAt } from "../_support/fhir.js";

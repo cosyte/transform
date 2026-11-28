@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-import type { NamingSystemRegistry } from "./naming-system.js";
+import { type NamingSystemRegistry } from "./naming-system.js";
 
 /**
  * Caller/profile policy for a conversion.

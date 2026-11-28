@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProperty, isComplex, isPrimitive } from "@cosyte/fhir";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import {
   toFhirIdentifier,

@@ -51,14 +51,14 @@
  * @packageDocumentation
  */
 
-import type { Hl7Message, Segment } from "@cosyte/hl7";
+import { type Hl7Message, type Segment } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
+import { type ConvertResult } from "../diagnostics/result.js";
 import {
   toFhirCodeableConceptVia,
   translateBound,
@@ -69,7 +69,7 @@ import {
   ALLERGY_TYPE_VALUE_MAP,
   type CodedValueMap,
 } from "../terminology/concept-map.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type TransformContext } from "../terminology/context.js";
 import { reference } from "./reference.js";
 
 /**
@@ -284,6 +284,8 @@ function buildOnset(
  * // const al1 = parseHL7(raw).segments("AL1")[0];
  * // const { value } = buildAllergyIntolerance(al1!, "urn:uuid:pat", "2.5.1", {});
  * ```
+ *
+ * @internal
  */
 export function buildAllergyIntolerance(
   al1: Segment,
@@ -406,6 +408,8 @@ export function buildAllergyIntolerance(
  * ```ts
  * // const emitted = emitAllergyIntolerance(al1, "urn:uuid:pat", "2.5.1", {}, () => true, "AL1[0]");
  * ```
+ *
+ * @internal
  */
 export function emitAllergyIntolerance(
   al1: Segment,

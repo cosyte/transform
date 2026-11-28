@@ -60,7 +60,7 @@ jobs:
   # A skipped job satisfies a required check, so require `scaling-gate` only while its input below
   # stays on. The full reading and the profile are in bench-reading.yml.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@0be6757a773885cbd5165dbfa0f93772d907b3e8 # workflows-2026-11-10-0be6757a7738
+    uses: cosyte/.github/.github/workflows/ci.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
       run-phi-scan: true
       run-scaling-gate: true
@@ -90,7 +90,11 @@ jobs:
 
   # The house checks from @cosyte/script-utils, plus `pnpm check:process`, which fails when a
   # build, test, lint, typecheck or format script stops delegating exactly to the shared
-  # @cosyte/process, or when cosyte-process.config.json is invalid.
+  # @cosyte/process, or when cosyte-process.config.json is invalid, and the two docs checks:
+  # `pnpm check:docs-content` holds docs-content/ to its structure, and
+  # `pnpm check:docs-reference` fails when the API reference committed in docs-content/api/
+  # differs from a fresh generation from the TSDoc, or an export has no TSDoc summary. Regenerate
+  # it with `pnpm docs:reference` and commit the pages with the change that moved them.
   standards:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -107,3 +111,4 @@ jobs:
       - run: pnpm check:catalog
       - run: pnpm check:process
       - run: pnpm check:docs-content
+      - run: pnpm check:docs-reference

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getProperty, isList, isPrimitive } from "@cosyte/fhir";
-import type { FhirComplex, FhirNode } from "@cosyte/fhir";
+import { type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirAddress, ADDRESS_USE_MAP, ADDRESS_TYPE_MAP, ISSUE_CODES } from "../../src/index.js";
 import { embedAndValidate, one } from "../_support/fhir.js";
