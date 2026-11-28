@@ -14,6 +14,8 @@
  */
 
 import { describe, it, expect } from "vitest";
+
+import { assertProperty } from "@cosyte/test-utils";
 import fc from "fast-check";
 import { parseHL7 } from "@cosyte/hl7";
 import {
@@ -168,7 +170,8 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
       nkName: optToken,
       nkRel: fc.option(fc.constantFrom("SPO", "FTH", "MTH", "CHD", ""), { nil: undefined }),
     });
-    fc.assert(
+    assertProperty(
+      "never throws and holds every invariant over structured ADT messages",
       fc.property(arb, (p) => {
         let result: TransformResult;
         try {
@@ -201,7 +204,8 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
       obrCode: optToken,
       obx: fc.array(obxArb, { maxLength: 5 }),
     });
-    fc.assert(
+    assertProperty(
+      "never throws and holds every invariant over ORU^R01 result messages",
       fc.property(arb, (p) => {
         const lines = [
           `MSH|^~\\&|LAB|F|EHR|H|20260101120000-0500||ORU^${p.trig}|MSGID1|P|2.5.1`,
@@ -274,7 +278,8 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
         { maxLength: 3 },
       ),
     });
-    fc.assert(
+    assertProperty(
+      "never throws and grounds every allergy element over structurally hostile AL1 segments",
       fc.property(arb, (p) => {
         const lines = [
           `MSH|^~\\&|APP|FAC|RCV|RFAC|20260101120000-0500||ADT^A01|MSGID1|P|${p.version}`,
@@ -395,7 +400,8 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
       tq1s: fc.array(tq1Arb, { maxLength: 2 }),
     });
 
-    fc.assert(
+    assertProperty(
+      "never throws and holds every invariant over order messages carrying a TQ1",
       fc.property(arb, (p) => {
         const lines = [
           `MSH|^~\\&|CPOE|F|LAB|H|20260101120000-0500||${p.code}|MSGID1|P|2.5.1`,
@@ -520,7 +526,8 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
       pr1: fc.array(fc.array(hostileField, { minLength: 0, maxLength: 25 }), { maxLength: 3 }),
       in1: fc.array(fc.array(hostileField, { minLength: 0, maxLength: 49 }), { maxLength: 3 }),
     });
-    fc.assert(
+    assertProperty(
+      "never throws and grounds every element over structurally hostile DG1/PR1/IN1 segments",
       fc.property(arb, (p) => {
         const lines = ["MSH|^~\\&|APP|FAC|RCV|RFAC|20260101120000-0500||ADT^A01|MSGID1|P|2.5.1"];
         if (p.hasPid) lines.push("PID|1||MRN1^^^HOSP^MR||Doe^Jane||19900101|F");
@@ -644,7 +651,8 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
       ),
     });
 
-    fc.assert(
+    assertProperty(
+      "never throws and keeps every diagnostic value-free over the structured OBX value types, SPM and NTE",
       fc.property(arb, (p) => {
         const lines = [
           "MSH|^~\\&|LAB|F|EHR|H|20260101120000-0500||ORU^R01|MSGID1|P|2.5.1",
@@ -711,7 +719,8 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
   });
 
   it("never throws on hostile arbitrary input that still parses as HL7", () => {
-    fc.assert(
+    assertProperty(
+      "never throws on hostile arbitrary input that still parses as HL7",
       fc.property(fc.string({ maxLength: 400 }), (raw) => {
         let msg;
         try {

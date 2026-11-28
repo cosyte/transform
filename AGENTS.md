@@ -22,7 +22,9 @@ pnpm test
 ## The gate
 
 Run these from the repository root before you push, in the order CI runs them: the `ci / verify`
-job first, then the jobs beside it. CI runs `verify` on Node.js 22, 24, and 26. Read which checks
+job first, then the jobs beside it. CI runs `verify` on Node.js 22, 24, and 26, on Linux, Windows,
+and macOS, and the suite again under Bun and Deno (`bun --bun run test`, `deno task test`, local
+only if you have them). Read which checks
 are required with `gh api repos/cosyte/transform/rules/branches/main`.
 
 ```sh
@@ -36,6 +38,10 @@ pnpm test
 pnpm test:coverage
 pnpm build
 pnpm attw
+# ci / coverage-ratchet and ci / mutation
+pnpm quality:check --base origin/main
+pnpm mutate changed --base origin/main
+pnpm quality:mutation --base origin/main
 # ci / scaling-gate
 pnpm test:perf
 # examples
@@ -57,6 +63,11 @@ pnpm check:no-internal-refs
 ```
 
 ## Rules
+
+- A floor in `quality-floor.json` only rises. Raise it with `pnpm quality:raise` after a full
+  mutation run (`pnpm mutate:full`), in a pull request of its own.
+- A property runs through `assertProperty` from `@cosyte/test-utils`, never `fc.assert`:
+  `test/property-runner.test.ts` fails on a direct call.
 
 - Explanation of how something works belongs in `docs-content/`, not in this file.
 - After a change to an export or its TSDoc, run `pnpm docs:reference` and commit the pages in

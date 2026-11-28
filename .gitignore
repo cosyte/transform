@@ -42,3 +42,7 @@ dist-artifacts/
 
 # Bench readings and profiles (`pnpm bench:reading --out bench-results/...`)
 bench-results/
+
+# Mutation testing (StrykerJS): the reports and the sandbox it runs in
+reports/
+.stryker-tmp/
