@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-import type { TransformIssue } from "./issue.js";
+import { type TransformIssue } from "./issue.js";
 
 /**
  * The result of one datatype conversion: the produced FHIR value (or `undefined` when the input was

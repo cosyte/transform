@@ -1,0 +1,13 @@
+{
+  "$comment": "The coverage floor is what CI measured before this file existed, 100 on every metric, then held by hand-set thresholds in vitest.config.ts, which now reads this file. A floor only rises: raise it with `pnpm quality:raise` after a full mutation run, in a pull request.",
+  "packages": {
+    ".": {
+      "coverage": {
+        "lines": 100,
+        "branches": 100,
+        "functions": 100,
+        "statements": 100
+      }
+    }
+  }
+}

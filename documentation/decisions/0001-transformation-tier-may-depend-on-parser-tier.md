@@ -3,9 +3,8 @@
 - **Status:** Accepted (2026-07-21)
 - **Scope:** `@cosyte/transform`
 - **Relates to:** the rule of zero third-party runtime dependencies (this repository's `CLAUDE.md`
-  states it for this package), umbrella ADR 0008
-  (vendored-tarball cross-repo consumption until PUB-FLIP), `@cosyte/mllp`'s `@cosyte/hl7` precedent.
-  Proposed in the transform roadmap (`operations/roadmaps/transform.md` §1) as umbrella ADR "0019".
+  states it for this package), the practice of consuming an unpublished sibling as a vendored
+  tarball until it is on npm, and `@cosyte/mllp`'s `@cosyte/hl7` precedent.
 
 ## Context
 
@@ -14,14 +13,14 @@ The Cosyte parsers are **siblings that mirror each other's API and do not import
 dependencies**. That zero-dep rule is a **supply-chain gate**: healthcare integrators vet every
 dependency, so a parser ships Node-stdlib-only.
 
-`@cosyte/transform` is **not a parser**. It is the first Cosyte package one tier *above* the parsers:
+`@cosyte/transform` is **not a parser**. It is the first Cosyte package one tier _above_ the parsers:
 a **consumer** whose entire reason to exist is to bridge two of them. It takes an already-parsed
 `@cosyte/hl7` composite and produces an `@cosyte/fhir` model node (validated against
 `validateResource`). It therefore **must** depend on `@cosyte/hl7` and `@cosyte/fhir` at runtime:
 a one-way, acyclic dependency (`transform → {hl7, fhir}`; neither ever depends back).
 
 Two questions follow: (a) does depending on the parser tier violate the zero-dep supply-chain rule?
-and (b) how do we consume two **unpublished** (`0.0.0`) siblings before PUB-FLIP?
+and (b) how do we consume two **unpublished** (`0.0.0`) siblings before they are on npm?
 
 ## Decision
 
@@ -30,7 +29,7 @@ and (b) how do we consume two **unpublished** (`0.0.0`) siblings before PUB-FLIP
    v2 wire and validate the FHIR output). Bundling would duplicate the sibling code, defeat `attw`'s
    per-condition type resolution, and hide the sibling version from the consumer's own supply-chain
    audit. tsup externalizes the peers by default, so `dist` carries a plain `import … from
-   "@cosyte/fhir"`, never a copy.
+"@cosyte/fhir"`, never a copy.
 
 2. **Third-party runtime `dependencies` stay at exactly zero.** The zero-dep rule governs
    **third-party** supply-chain surface. `@cosyte/hl7`/`@cosyte/fhir` are **first-party Cosyte code we
@@ -40,11 +39,11 @@ and (b) how do we consume two **unpublished** (`0.0.0`) siblings before PUB-FLIP
    not count them. A higher layer consuming the lower layers is the point of having layers, and this
    posture must **not** leak back into the parser tier.
 
-3. **Before PUB-FLIP, the unpublished siblings are consumed as vendored `pnpm pack` tarballs at
-   pinned commits** (umbrella ADR 0008), exactly as `@cosyte/mllp` consumes `@cosyte/hl7` today:
+3. **Until they are published to npm, the siblings are consumed as vendored `pnpm pack` tarballs
+   at pinned commits**, exactly as `@cosyte/mllp` consumes `@cosyte/hl7` today:
    `vendor/cosyte-hl7-0.0.0.tgz` + `vendor/cosyte-fhir-0.0.0.tgz`, wired as `file:` devDependencies so
    the transform's own tests build against them. `scripts/vendor-refresh.sh` regenerates them at
-   pinned shas (recorded in that script and the CHANGELOG). At PUB-FLIP these become real npm
+   pinned shas (recorded in that script and the CHANGELOG). Once both are on npm these become real npm
    `peerDependencies` version ranges and the vendored tarballs + devDependency entries are removed.
 
 ## Consequences

@@ -73,7 +73,7 @@
  * @packageDocumentation
  */
 
-import type { CWE, Segment } from "@cosyte/hl7";
+import { type CWE, type Segment } from "@cosyte/hl7";
 import { complex, decimal, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
@@ -81,7 +81,7 @@ import { toFhirDateTime } from "../datatypes/datetime.js";
 import { quantityFromRawMagnitude } from "../datatypes/quantity.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
+import { type ConvertResult } from "../diagnostics/result.js";
 import {
   codeableConceptFromTarget,
   toFhirCodeableConceptVia,
@@ -91,7 +91,7 @@ import {
   SUBSTITUTION_VALUE_MAP,
   type CodedValueMap,
 } from "../terminology/concept-map.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type TransformContext } from "../terminology/context.js";
 import { reference } from "./reference.js";
 import { narrative, type Tq1Reading } from "./tq1-timing.js";
 
@@ -270,6 +270,8 @@ function buildDispenseRequest(
  * // const rxo = parseHL7(raw).segments("RXO")[0];
  * // const { value } = buildMedicationRequest(rxo, undefined, undefined, undefined, "urn:uuid:pat", undefined, {});
  * ```
+ *
+ * @internal
  */
 export function buildMedicationRequest(
   rxo: Segment | undefined,

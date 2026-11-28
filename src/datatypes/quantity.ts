@@ -16,7 +16,7 @@
  * @packageDocumentation
  */
 
-import type { CWE, NM } from "@cosyte/hl7";
+import { type CWE, type NM } from "@cosyte/hl7";
 import {
   decimal,
   primitive,
@@ -28,8 +28,8 @@ import {
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { object, text } from "./build.js";
 
 /**
@@ -86,6 +86,8 @@ export function toFhirQuantity(
  * // const { value } = quantityFromRawMagnitude("90", { identifier: "mg/dL", nameOfCodingSystem: "UCUM" }, {}, ">");
  * // value === Quantity { comparator: ">", value: 90, unit: "mg/dL", system: UCUM, code: "mg/dL" }
  * ```
+ *
+ * @internal
  */
 export function quantityFromRawMagnitude(
   raw: string,

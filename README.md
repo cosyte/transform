@@ -47,8 +47,9 @@ of issues as a FHIR `OperationOutcome` with `toOperationOutcome(issues)`.
 
 ## Status
 
-The 0.1 line, published to npm. While the package is below 1.0, a breaking change ships in a minor
-version and is called out in the changelog. It ships the six safety-critical datatype converters
+**The 0.2 line**, published to npm. Below 1.0 every release is a patch, and a change a caller must
+act on ships as a patch whose changelog entry says what to change, so a caret range does not
+protect you from a break: pin the exact version (see Install). It ships the six safety-critical datatype converters
 and the value-free diagnostic channel, the message-level assembly, HL7 v2 **ADT → FHIR Patient +
 Encounter**, the **ORU^R01 → FHIR DiagnosticReport + Observation** results graph, the order-entry
 graph (**ORM_O01 / OML_O21 → ServiceRequest** and **RXO → MedicationRequest**), the thin IG singles

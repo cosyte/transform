@@ -54,7 +54,7 @@
  * @packageDocumentation
  */
 
-import type { Hl7Message, Segment } from "@cosyte/hl7";
+import { type Hl7Message, type Segment } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
@@ -62,14 +62,14 @@ import { toFhirDateTime } from "../datatypes/datetime.js";
 import { quantityFromRawMagnitude } from "../datatypes/quantity.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
-import type { ConvertResult } from "../diagnostics/result.js";
+import { type ConvertResult } from "../diagnostics/result.js";
 import {
   toFhirCodeableConceptVia,
   ROUTE_VALUE_MAP,
   SITE_VALUE_MAP,
   type CodedValueMap,
 } from "../terminology/concept-map.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type TransformContext } from "../terminology/context.js";
 import { orderIdentifier, reference } from "./reference.js";
 
 /**
@@ -89,7 +89,11 @@ export const IMMUNIZATION_STATUS_MAP: Readonly<Record<string, string>> = Object.
   NA: "not-done",
 });
 
-/** One VXU order group: an optional `ORC` anchor, its `RXA` administration, and the first `RXR` route. */
+/**
+ * One VXU order group: an optional `ORC` anchor, its `RXA` administration, and the first `RXR` route.
+ *
+ * @internal
+ */
 export interface ImmunizationGroup {
   /** The `ORC` segment that opened the order (supplies identifiers + a fallback `recorded`), if any. */
   readonly orc: Segment | undefined;
@@ -118,6 +122,8 @@ interface MutableImmGroup {
  * // const { groups } = collectImmunizationGroups(parseHL7(raw));
  * // groups[0]?.rxa; groups[0]?.rxr; groups[0]?.orc;
  * ```
+ *
+ * @internal
  */
 export function collectImmunizationGroups(msg: Hl7Message): readonly ImmunizationGroup[] {
   const groups: MutableImmGroup[] = [];
@@ -210,6 +216,8 @@ function translatedFrom(
  * // const rxa = parseHL7(raw).segments("RXA")[0];
  * // const { value } = buildImmunization(rxa!, undefined, undefined, "urn:uuid:pat", undefined, {});
  * ```
+ *
+ * @internal
  */
 export function buildImmunization(
   rxa: Segment,

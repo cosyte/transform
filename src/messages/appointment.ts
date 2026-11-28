@@ -57,12 +57,12 @@ import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
+import { type ConvertResult } from "../diagnostics/result.js";
 import {
   toFhirCodeableConceptVia,
   APPOINTMENT_TYPE_VALUE_MAP,
 } from "../terminology/concept-map.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type TransformContext } from "../terminology/context.js";
 import { dataAbsent, reference } from "./reference.js";
 
 /**
@@ -153,6 +153,8 @@ function patientParticipant(
  * // const sch = parseHL7(raw).segments("SCH")[0];
  * // const { value } = buildAppointment(sch!, undefined, "urn:uuid:pat", {});
  * ```
+ *
+ * @internal
  */
 export function buildAppointment(
   sch: Segment,
@@ -246,6 +248,8 @@ export function buildAppointment(
  * import { parseHL7 } from "@cosyte/hl7";
  * // const { sch, ais } = collectAppointment(parseHL7(raw));
  * ```
+ *
+ * @internal
  */
 export function collectAppointment(msg: Hl7Message): {
   sch: Segment | undefined;

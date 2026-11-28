@@ -44,15 +44,15 @@
  * @packageDocumentation
  */
 
-import type { Hl7Message, Segment } from "@cosyte/hl7";
+import { type Hl7Message, type Segment } from "@cosyte/hl7";
 import { complex, primitive, list, type FhirComplex, type FhirNode } from "@cosyte/fhir";
 
 import { toFhirCodeableConcept } from "../datatypes/codeable-concept.js";
 import { toFhirDateTime } from "../datatypes/datetime.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { reference } from "./reference.js";
 
 /** The only faithful `document-reference-status` target for TXA-19 = "AV" (Document is Available). */
@@ -138,6 +138,8 @@ function buildContent(
  * // const obxs = parseHL7(raw).segments("OBX");
  * // const { value } = buildDocumentReference(txa!, obxs, "urn:uuid:pat", {});
  * ```
+ *
+ * @internal
  */
 export function buildDocumentReference(
   txa: Segment,
@@ -243,6 +245,8 @@ export function buildDocumentReference(
  * import { parseHL7 } from "@cosyte/hl7";
  * // const { txa, obxs } = collectDocument(parseHL7(raw));
  * ```
+ *
+ * @internal
  */
 export function collectDocument(msg: Hl7Message): {
   txa: Segment | undefined;

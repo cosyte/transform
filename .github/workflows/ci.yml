@@ -18,51 +18,46 @@ permissions:
   contents: read
 
 jobs:
-  # ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-  # │ A REQUIRED JOB GATES ALL OF ITS STEPS. The `ci-required-checks` ruleset on this repo (id │
-  # │ 19914044) requires the CONTEXTS `ci / verify (22, ubuntu-latest)`, `ci / verify (24,     │
-  # │ ubuntu-latest)` and `ci / actionlint`. Every gate the shared pipeline runs (typecheck,   │
-  # │ lint, format:check, PHI scan, test, gating coverage, build, attw, dual ESM/CJS smoke) is │
-  # │ a STEP inside `verify`, and is required only because that job is. Promote any one of     │
-  # │ them to its own job and it is silently NO LONGER REQUIRED: the ruleset names contexts,   │
-  # │ the new context is not in it, and nothing anywhere errors or warns. If you split a step  │
-  # │ out, add its context to the ruleset in the same change.                                  │
-  # │                                                                                          │
-  # │ AND THE GATE CAN LEAVE THE JOB ENTIRELY, WHICH IS THE SHARPER EDGE HERE. Requiring       │
-  # │ `verify` pins that `pnpm test` RUNS. It does not pin WHAT IT RUNS. The suites are        │
-  # │ selected by the `include` glob in this repo's `vitest.config.ts`, which today picks up   │
-  # │ the property + fuzz suites (`test/messages/property.test.ts`,                            │
-  # │ `test/datatypes/boundary.property.test.ts`) carrying the never-throw, value-free-issue   │
-  # │ and emit-validity claims. THAT GLOB IS NOT THE ONLY LEVER: a `test` entry in             │
-  # │ `cosyte-process.config.json` can add a path or an `--exclude` without touching it (the   │
-  # │ script bodies themselves are held to `cosyte-process test` by `pnpm check:process` in    │
-  # │ the `standards` job). Narrow either and those suites vanish with this job still green    │
-  # │ and the ruleset still satisfied. There is a banner on `vitest.config.ts` too.            │
-  # └──────────────────────────────────────────────────────────────────────────────────────────┘
+  # Universal gates from the shared pipeline (typecheck, lint, format, PHI scan, test, coverage,
+  # build, attw, dual ESM/CJS smoke, actionlint) on Node 22, 24 and 26, on Linux, Windows and macOS.
+  # Every gate is a step inside `verify`, so splitting one out into a job of its own makes it a new
+  # check context that blocks nothing until a ruleset names it. Repo-specific jobs (the examples,
+  # the house standards) are added on top of this caller, never instead of it.
   #
-  # Universal gates from the shared pipeline (typecheck, lint, format, test, coverage, build, attw,
-  # dual ESM/CJS smoke, actionlint) on the standard Node matrix. Repo-specific extra jobs (e.g. an
-  # examples smoke, a starter-kit build) are added on top of this caller, never instead of it.
-  # The shared pipeline's optional PHI-scan step is switched on, and what it runs is the all-mode
-  # walk over this repo's whole TRACKED corpus, reconciled against `git ls-files` so a root that is
-  # missing, emptied or replaced refuses rather than reporting clean. It runs the cross-cutting
-  # SSN/email floor AND an HL7 v2 structured pass over a NAMED SET of PID/NK1/GT1/IN1 fields. The
-  # banner at the top of scripts/phi-scan.ts enumerates exactly which fields those are and states
-  # that anything not named is not checked; read it as the whole of the coverage, because two
-  # refuter passes measured the opposite shape (a list of what is NOT covered) incomplete.
+  # The shared pipeline's PHI-scan step is switched on, and what it runs is the all-mode walk over
+  # this repo's whole tracked corpus, reconciled against `git ls-files` so a root that is missing,
+  # emptied or replaced refuses rather than reporting clean. It runs the cross-cutting SSN and email
+  # floor and an HL7 v2 structured pass over a named set of PID, NK1, GT1 and IN1 fields; the banner
+  # at the top of scripts/phi-scan.ts names exactly which fields, and anything not named is not
+  # checked.
   #
-  # The performance standard's two jobs run beside `verify`, never after it, so a pull request waits
+  # `vitest.config.ts` selects the suites `pnpm test` runs, so narrowing its `include` glob, or a
+  # `test` entry in cosyte-process.config.json, drops a suite with this job still green. See the
+  # note there.
+  #
+  # The testing and performance jobs run beside `verify`, never after it, so a pull request waits
   # for the slowest job rather than their sum:
+  # - `bun` and `deno`: the whole suite again under Bun and under Deno, each on Linux;
+  # - `coverage-ratchet`: coverage held to quality-floor.json, and on a pull request every changed
+  #   line that coverage counts must have run and no floor may be lowered or removed;
+  # - `mutation` (pull requests only): the source files the change touched are mutated with
+  #   stryker.config.mjs, on the suite of vitest.mutation.config.ts, and every mutant in a changed
+  #   line must be killed. The full run is weekly-mutation.yml's;
   # - `scaling-gate`: `pnpm test:perf`, the scaling gates for toFhir and toV2Observation and their
   #   self-checks (test/perf/scaling-gate.perf.ts), never under coverage;
   # - `bench-compare` (pull requests only): bench/transform.bench.mjs timed on the base build and the
   #   head build, interleaved on one runner. Advisory: it never fails, so never require it.
-  # A skipped job satisfies a required check, so require `scaling-gate` only while its input below
-  # stays on. The full reading and the profile are in bench-reading.yml.
+  # A job skipped by its input satisfies a required context, so each input below stays on while a
+  # ruleset names its job. The full reading and the profile are in bench-reading.yml.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@0be6757a773885cbd5165dbfa0f93772d907b3e8 # workflows-2026-11-10-0be6757a7738
+    uses: cosyte/.github/.github/workflows/ci.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
+      os: '["ubuntu-latest", "windows-latest", "macos-latest"]'
       run-phi-scan: true
+      run-bun: true
+      run-deno: true
+      run-coverage-ratchet: true
+      run-mutation: true
       run-scaling-gate: true
       run-bench-compare: true
 
@@ -90,7 +85,11 @@ jobs:
 
   # The house checks from @cosyte/script-utils, plus `pnpm check:process`, which fails when a
   # build, test, lint, typecheck or format script stops delegating exactly to the shared
-  # @cosyte/process, or when cosyte-process.config.json is invalid.
+  # @cosyte/process, or when cosyte-process.config.json is invalid, and the two docs checks:
+  # `pnpm check:docs-content` holds docs-content/ to its structure, and
+  # `pnpm check:docs-reference` fails when the API reference committed in docs-content/api/
+  # differs from a fresh generation from the TSDoc, or an export has no TSDoc summary. Regenerate
+  # it with `pnpm docs:reference` and commit the pages with the change that moved them.
   standards:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -107,3 +106,4 @@ jobs:
       - run: pnpm check:catalog
       - run: pnpm check:process
       - run: pnpm check:docs-content
+      - run: pnpm check:docs-reference

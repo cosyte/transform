@@ -14,12 +14,12 @@
  * @packageDocumentation
  */
 
-import type { XPN } from "@cosyte/hl7";
-import type { FhirComplex } from "@cosyte/fhir";
+import { type XPN } from "@cosyte/hl7";
+import { type FhirComplex } from "@cosyte/fhir";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
+import { type ConvertResult } from "../diagnostics/result.js";
 import { arr, object, text } from "./build.js";
 
 /**

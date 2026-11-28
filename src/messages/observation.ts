@@ -80,8 +80,8 @@ import { toFhirDateTime } from "../datatypes/datetime.js";
 import { quantityFromRawMagnitude } from "../datatypes/quantity.js";
 import { ISSUE_CODES } from "../diagnostics/codes.js";
 import { issue, type TransformIssue } from "../diagnostics/issue.js";
-import type { ConvertResult } from "../diagnostics/result.js";
-import type { TransformContext } from "../terminology/context.js";
+import { type ConvertResult } from "../diagnostics/result.js";
+import { type TransformContext } from "../terminology/context.js";
 import { ALTERNATE_CODES_EXTENSION_URL } from "./allergy-intolerance.js";
 import { buildAnnotations } from "./note.js";
 import { dataAbsent, dataAbsentComplex, reference } from "./reference.js";
@@ -679,6 +679,8 @@ function buildInterpretation(obx: Segment, issues: TransformIssue[]): FhirNode |
  * // const obx = parseHL7(raw).segments("OBX")[0];
  * // const { value } = buildObservation(obx!, "urn:uuid:pat", undefined, {});
  * ```
+ *
+ * @internal
  */
 export function buildObservation(
   obx: Segment,

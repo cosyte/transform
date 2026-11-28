@@ -29,17 +29,17 @@ code is added after it. Nothing the sender wrote is replaced.
 
 ## Know which maps ship
 
-| Map | v2 table | Field |
-| --- | --- | --- |
-| `ROUTE_VALUE_MAP` | 0162 | RXR-1 route |
-| `SITE_VALUE_MAP` | 0550 | RXR-2 site |
-| `APPOINTMENT_TYPE_VALUE_MAP` | 0277 | SCH-8 appointment type |
-| `SUBSTITUTION_VALUE_MAP` | 0161 | RXO-9 substitution |
-| `ALLERGY_CATEGORY_VALUE_MAP` | 0127 | AL1-2, to `AllergyIntolerance.category` |
-| `ALLERGY_TYPE_VALUE_MAP` | 0127 | AL1-2, to `AllergyIntolerance.type` |
-| `ALLERGY_CRITICALITY_VALUE_MAP` | 0128 | AL1-4, to `AllergyIntolerance.criticality` |
-| `ALLERGY_ORIGINAL_CATEGORY_VALUE_MAP` | 0127 | AL1-2, the original code in the `alternate-codes` extension |
-| `ALLERGY_ORIGINAL_CRITICALITY_VALUE_MAP` | 0128 | AL1-4, the original code in the `alternate-codes` extension |
+| Map                                      | v2 table | Field                                                       |
+| ---------------------------------------- | -------- | ----------------------------------------------------------- |
+| `ROUTE_VALUE_MAP`                        | 0162     | RXR-1 route                                                 |
+| `SITE_VALUE_MAP`                         | 0550     | RXR-2 site                                                  |
+| `APPOINTMENT_TYPE_VALUE_MAP`             | 0277     | SCH-8 appointment type                                      |
+| `SUBSTITUTION_VALUE_MAP`                 | 0161     | RXO-9 substitution                                          |
+| `ALLERGY_CATEGORY_VALUE_MAP`             | 0127     | AL1-2, to `AllergyIntolerance.category`                     |
+| `ALLERGY_TYPE_VALUE_MAP`                 | 0127     | AL1-2, to `AllergyIntolerance.type`                         |
+| `ALLERGY_CRITICALITY_VALUE_MAP`          | 0128     | AL1-4, to `AllergyIntolerance.criticality`                  |
+| `ALLERGY_ORIGINAL_CATEGORY_VALUE_MAP`    | 0127     | AL1-2, the original code in the `alternate-codes` extension |
+| `ALLERGY_ORIGINAL_CRITICALITY_VALUE_MAP` | 0128     | AL1-4, the original code in the `alternate-codes` extension |
 
 Each was transcribed from the guide's published ConceptMap and checked against it. OBR-5 priority is
 translated during assembly through `SERVICE_REQUEST_PRIORITY_MAP`, the guide's Table 0485 map, kept

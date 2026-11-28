@@ -1,0 +1,34 @@
+name: Weekly mutation
+
+# The full mutation run: every source file stryker.config.mjs names is mutated, split across
+# parallel jobs (shards), and the merged score is held to the floor in quality-floor.json. A score
+# below its floor turns the run red. The run never commits: to raise the floor, run
+# `pnpm mutate:full` and `pnpm quality:raise --skip coverage`, and open a pull request. The merged
+# report is kept in the `mutation-report` artifact. The shared job is cosyte/.github's
+# weekly-mutation.yml. A release reads the latest result of this workflow on main, and refuses to
+# publish when it is red or more than 8 days old.
+#
+# Twice a week: GitHub evicts a cache entry nobody has read for 7 days, and each shard keeps
+# StrykerJS's incremental results there, so a run every three or four days retests only what
+# changed since the last one.
+
+on:
+  schedule:
+    # Sunday and Wednesday 06:47 UTC. An odd minute: GitHub delays scheduled runs at the start of
+    # every hour.
+    - cron: "47 6 * * 0"
+    - cron: "47 6 * * 3"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  weekly:
+    uses: cosyte/.github/.github/workflows/weekly-mutation.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
+    with:
+      mutate-cmd: "pnpm mutate:full"

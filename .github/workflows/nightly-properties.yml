@@ -1,0 +1,30 @@
+name: Nightly properties
+
+# The property tests at depth: every property in the suite runs through the shared runner in
+# @cosyte/test-utils (test/property-runner.test.ts holds the suite to it), so with
+# COSYTE_PROPERTY_RUNS set to 10,000 here each runs 10,000 cases instead of its pull request count.
+# The seed is this run's id, printed first, so each night draws other cases than a pull request,
+# and `COSYTE_PROPERTY_SEED=<run id> COSYTE_PROPERTY_RUNS=10000 pnpm test:property` replays the
+# whole night. A failure prints the seed and path that replay its one case, and the shared job keeps
+# each in its summary and in the `property-run` artifact. The shared job is cosyte/.github's
+# nightly-properties.yml.
+
+on:
+  schedule:
+    # 04:43 UTC. An odd minute: GitHub delays scheduled runs at the start of every hour.
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    uses: cosyte/.github/.github/workflows/nightly-properties.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
+    with:
+      test-cmd: 'echo "properties: COSYTE_PROPERTY_SEED=${GITHUB_RUN_ID}" && COSYTE_PROPERTY_SEED="${GITHUB_RUN_ID}" pnpm test:property'
+      property-runs: "10000"

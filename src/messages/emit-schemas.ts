@@ -46,7 +46,11 @@
 
 import { UNBOUNDED, buildRegistry, type ResourceSchema, type SchemaRegistry } from "@cosyte/fhir";
 
-/** The required-cardinality schemas the emit gate applies (lenient) to the non-`Patient` resources. */
+/**
+ * The required-cardinality schemas the emit gate applies (lenient) to the non-`Patient` resources.
+ *
+ * @internal
+ */
 export const EMIT_SCHEMAS: readonly ResourceSchema[] = Object.freeze([
   {
     type: "Encounter",
@@ -218,12 +222,18 @@ export const EMIT_SCHEMAS: readonly ResourceSchema[] = Object.freeze([
 /**
  * Each {@link EMIT_SCHEMAS} entry by the resource type it describes, built once, so the gate hands
  * the validator the one schema the resource is checked against rather than all of them.
+ *
+ * @internal
  */
 export const EMIT_SCHEMA_BY_TYPE: ReadonlyMap<string, ResourceSchema> = new Map(
   EMIT_SCHEMAS.map((schema) => [schema.type, schema]),
 );
 
-/** The options the emit gate validates a resource of a type with an emit schema with. */
+/**
+ * The options the emit gate validates a resource of a type with an emit schema with.
+ *
+ * @internal
+ */
 export interface EmitGateOptions {
   readonly mode: "lenient";
   /** The type's own registry, built once by `buildRegistry`, read by `@cosyte/fhir` 0.1.12 and later. */
@@ -254,6 +264,8 @@ const optionsByType = new Map<string, EmitGateOptions>();
  * emitGateOptions("Encounter") === emitGateOptions("Encounter"); // true, built once
  * emitGateOptions("Specimen"); // undefined, no emit schema
  * ```
+ *
+ * @internal
  */
 export function emitGateOptions(type: string): EmitGateOptions | undefined {
   const cached = optionsByType.get(type);
