@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.6
+
+### Patch Changes
+
+- 01056db: Source comments that cited internal planning records now say what the code does instead. No code, type, or behavior changes.
+- c5c7c69: The type declarations now document the base of each part of `TransformIssue.v2Location`: a field or component number is 1-based, a bracketed occurrence index is 0-based except on `TRANSFORM_SEGMENT_NOT_EMITTED` and `TRANSFORM_SEGMENT_NO_IG_MAP`, which count from 1. No code, type, or behavior changes.
+- b3c4c44: The README now names the 0.2 line, the line this package is on, and says that every release below 1.0 is a patch, so a caller pins the exact version.
+
 ## 0.2.5
 
 ### Patch Changes

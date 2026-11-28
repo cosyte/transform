@@ -1890,7 +1890,7 @@ HL7 v3 RouteOfAdministration CodeSystem URI (the IG's remap target for the six c
 
 ### VERSION
 
-> `const` **VERSION**: `string` = `"0.2.5"`
+> `const` **VERSION**: `string` = `"0.2.6"`
 
 Package version marker exported from the `@cosyte/transform` root.
 
