@@ -22,7 +22,7 @@ guess. On any of these ambiguities:
 - a unit that is not valid **UCUM**,
 - a source component with **no FHIR target**,
 
-the converter produces the value it *can* faithfully emit (often reduced in precision) and raises a
+the converter produces the value it _can_ faithfully emit (often reduced in precision) and raises a
 typed diagnostic. It never silently defaults, never pads a truncated date, never guesses a timezone,
 never synthesizes an identifier system, and never coerces an unmapped code to a plausible neighbor.
 
@@ -64,10 +64,10 @@ Silence about a segment could mean two very different things: the segment reache
 nobody looked. Two codes tell them apart, and one of them is raised for each segment occurrence that
 contributed nothing to a resource the returned bundle contains:
 
-| Code | What it tells you | What to do with it |
-|---|---|---|
-| `TRANSFORM_SEGMENT_NOT_EMITTED` | The IG publishes a segment map for this name, and nothing in the bundle carries what the segment held. | A gap in this library. Ask for it. |
-| `TRANSFORM_SEGMENT_NO_IG_MAP` | The IG publishes no segment map for this name, **or** the name could not be classified at all. | A gap in the standard, or a damaged line. Not fixable here. |
+| Code                            | What it tells you                                                                                      | What to do with it                                          |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `TRANSFORM_SEGMENT_NOT_EMITTED` | The IG publishes a segment map for this name, and nothing in the bundle carries what the segment held. | A gap in this library. Ask for it.                          |
+| `TRANSFORM_SEGMENT_NO_IG_MAP`   | The IG publishes no segment map for this name, **or** the name could not be classified at all.         | A gap in the standard, or a damaged line. Not fixable here. |
 
 Both carry severity `information` and the FHIR issue type `informational`: they are an observation
 about the bundle you were handed, never a reason to fail a transform. Neither changes a resource,

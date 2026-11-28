@@ -14,25 +14,25 @@ target for is reported, never guessed.
 
 ## Segments and resources
 
-| Segment | FHIR resource | Key fields |
-| --- | --- | --- |
-| MSH | `MessageHeader` | MSH-9 to `eventCoding`; MSH-7 and MSH-10 to `Bundle.timestamp` and `Bundle.identifier` |
-| PID | `Patient` | PID-3, PID-5, PID-7, PID-8, PID-11 to `identifier`, `name`, `birthDate`, `gender`, `address`; PID-35, PID-36 to the `patient-animal` extension |
-| PV1 | `Encounter` | PV1-2 to `class` and `status` (Table 0004); PV1-19, PV1-44, PV1-45 to `identifier` and `period` |
-| NK1 | `RelatedPerson` | NK1-2, NK1-3, NK1-4 to `name`, `relationship`, `address` |
-| AL1 | `AllergyIntolerance` | AL1-2 to `category` and `type` (two maps); AL1-3, AL1-4, AL1-5 to `code`, `criticality`, `reaction` |
-| DG1 | `Condition` | DG1-3, DG1-4 to `code`; DG1-5, DG1-19 to `onsetDateTime`, `recordedDate`; DG1-21 `D` to `verificationStatus` |
-| PR1 | `Procedure` | PR1-3, PR1-4 to `code`; PR1-5 and PR1-7 to `performedDateTime` or `performedPeriod`; PR1-6, PR1-15 to `category`, `reasonCode` |
-| IN1 | `Coverage` | IN1-2, IN1-15 to `identifier`, `type`; IN1-12, IN1-13 to `period`; IN1-4.1 to `payor.display` |
-| OBR (ORU) | `DiagnosticReport` | OBR-4 to `code`; OBR-25 to `status`; OBR-24 to `category` |
-| OBX (ORU) | `Observation` | OBX-3 to `code`; OBX-2 and OBX-5 to `value[x]`; OBX-11 to `status`; OBX-8 to `interpretation` |
-| SPM (ORU) | `Specimen` | referenced from the report that scopes it |
-| ORC with OBR | `ServiceRequest` | ORC-1 to `status` (when ORC-5 is empty); OBR-4 to `code`; OBR-5 to `priority` |
-| ORC with RXO, RXR | `MedicationRequest` | RXO-1 to `medicationCodeableConcept`; RXO-2 to RXO-4 to the dose; RXR-1, RXR-2 to route and site |
-| TQ1 (orders) | the order's `Timing` | see [Orders and schedules](#orders-and-schedules) |
-| RXA, RXR, ORC (VXU) | `Immunization` | RXA-5 to `vaccineCode`; RXA-3 to `occurrenceDateTime`; RXA-20, RXA-21 to `status` |
-| SCH, AIS (SIU) | `Appointment` | SCH-25 to `status`; SCH-8 to `appointmentType` |
-| TXA, OBX (MDM) | `DocumentReference` | TXA-19 to `status`; TXA-2 to `type`; OBX-5 to `content.attachment` |
+| Segment             | FHIR resource        | Key fields                                                                                                                                     |
+| ------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| MSH                 | `MessageHeader`      | MSH-9 to `eventCoding`; MSH-7 and MSH-10 to `Bundle.timestamp` and `Bundle.identifier`                                                         |
+| PID                 | `Patient`            | PID-3, PID-5, PID-7, PID-8, PID-11 to `identifier`, `name`, `birthDate`, `gender`, `address`; PID-35, PID-36 to the `patient-animal` extension |
+| PV1                 | `Encounter`          | PV1-2 to `class` and `status` (Table 0004); PV1-19, PV1-44, PV1-45 to `identifier` and `period`                                                |
+| NK1                 | `RelatedPerson`      | NK1-2, NK1-3, NK1-4 to `name`, `relationship`, `address`                                                                                       |
+| AL1                 | `AllergyIntolerance` | AL1-2 to `category` and `type` (two maps); AL1-3, AL1-4, AL1-5 to `code`, `criticality`, `reaction`                                            |
+| DG1                 | `Condition`          | DG1-3, DG1-4 to `code`; DG1-5, DG1-19 to `onsetDateTime`, `recordedDate`; DG1-21 `D` to `verificationStatus`                                   |
+| PR1                 | `Procedure`          | PR1-3, PR1-4 to `code`; PR1-5 and PR1-7 to `performedDateTime` or `performedPeriod`; PR1-6, PR1-15 to `category`, `reasonCode`                 |
+| IN1                 | `Coverage`           | IN1-2, IN1-15 to `identifier`, `type`; IN1-12, IN1-13 to `period`; IN1-4.1 to `payor.display`                                                  |
+| OBR (ORU)           | `DiagnosticReport`   | OBR-4 to `code`; OBR-25 to `status`; OBR-24 to `category`                                                                                      |
+| OBX (ORU)           | `Observation`        | OBX-3 to `code`; OBX-2 and OBX-5 to `value[x]`; OBX-11 to `status`; OBX-8 to `interpretation`                                                  |
+| SPM (ORU)           | `Specimen`           | referenced from the report that scopes it                                                                                                      |
+| ORC with OBR        | `ServiceRequest`     | ORC-1 to `status` (when ORC-5 is empty); OBR-4 to `code`; OBR-5 to `priority`                                                                  |
+| ORC with RXO, RXR   | `MedicationRequest`  | RXO-1 to `medicationCodeableConcept`; RXO-2 to RXO-4 to the dose; RXR-1, RXR-2 to route and site                                               |
+| TQ1 (orders)        | the order's `Timing` | see [Orders and schedules](#orders-and-schedules)                                                                                              |
+| RXA, RXR, ORC (VXU) | `Immunization`       | RXA-5 to `vaccineCode`; RXA-3 to `occurrenceDateTime`; RXA-20, RXA-21 to `status`                                                              |
+| SCH, AIS (SIU)      | `Appointment`        | SCH-25 to `status`; SCH-8 to `appointmentType`                                                                                                 |
+| TXA, OBX (MDM)      | `DocumentReference`  | TXA-19 to `status`; TXA-2 to `type`; OBX-5 to `content.attachment`                                                                             |
 
 [Issue codes](./issue-codes.md) lists every code named below.
 

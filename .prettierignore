@@ -1,0 +1,43 @@
+# Generated artifacts
+dist/
+coverage/
+bench-results/
+dist-artifacts/
+
+# Dependencies
+node_modules/
+
+# Lockfiles (never reformat, tool-owned)
+pnpm-lock.yaml
+
+# Git internals
+.git/
+
+# Mutation testing (StrykerJS): the reports and the sandbox it runs in.
+reports/
+.stryker-tmp/
+
+# Generated, and compared byte for byte with what its generator writes.
+docs-content/api/
+
+# Written by `pnpm api-surface --write`, so a reformat would differ from the next regeneration.
+release/
+
+# Fixtures and expectation data read byte for byte, each written by a capture script, so a
+# reformat would change the input under test or differ from the next capture.
+test/_support/ig-corpus/
+test/_support/*.json
+vendor/
+
+# Written by `pnpm run conformance`, and compared byte for byte by the suite with what the harness
+# writes now.
+documentation/conformance/
+
+# Captured from the parser's declarations by the hl7 refresh scripts.
+documentation/hl7-refresh/*.json
+
+# The shared CI, release and mutation workflows check their tooling out inside the workspace for
+# the length of a job. Those checkouts are another repository's files, never formatted here.
+.cosyte-ci-tooling/
+.cosyte-mutation-tooling/
+.cosyte-release-tooling/

@@ -53,29 +53,15 @@
     "ASTM-E\\d+"
   ],
   "$surface": "What a consumer reads: README.md, LICENSE, TRADEMARKS.md, and docs-content/ (docs.cosyte.com). CHANGELOG.md is where identifiers belong, and dist/ is built from src/, whose doc comments and string literals are scanned below.",
-  "surfacePaths": [
-    "README.md",
-    "LICENSE",
-    "TRADEMARKS.md",
-    "docs-content"
-  ],
-  "accountedTarballFiles": [
-    "dist",
-    "CHANGELOG.md"
-  ],
+  "surfacePaths": ["README.md", "LICENSE", "TRADEMARKS.md", "docs-content"],
+  "accountedTarballFiles": ["dist", "CHANGELOG.md"],
   "sourceDocComments": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "sourceStringLiterals": {
     "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
+    "paths": ["src/*.ts", "src/**/*.ts"]
   },
   "extraRules": [
     {

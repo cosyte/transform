@@ -90,19 +90,19 @@ issues.some((i) => i.code === "TRANSFORM_QUANTITY_VALUE_INVALID"); // => true
 issues.some((i) => i.code === "TRANSFORM_ELEMENT_DROPPED"); // => false
 ```
 
-| OBX-2 | FHIR element |
-| --- | --- |
-| `NM` | `valueQuantity` |
-| `CWE`, `CE`, `CF`, `CNE`, `IS` | `valueCodeableConcept` |
-| `DT`, `DTM`, `TS` | `valueDateTime` |
-| `SN` | a `valueQuantity` with a comparator, a `valueRange` or a `valueRatio` |
-| `DR` | `valuePeriod` |
-| `NR` | `valueRange` |
-| `TM` | `valueTime` |
-| `NA` | `valueSampledData` |
-| `ED` with `Base64` encoding | the guide's `valueAttachment` extension, the payload carried as sent |
-| `ST`, `TX`, `FT` | `valueString` |
-| any other, such as `RP` | the raw text in `valueString`, with `TRANSFORM_ELEMENT_DROPPED` |
+| OBX-2                          | FHIR element                                                          |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `NM`                           | `valueQuantity`                                                       |
+| `CWE`, `CE`, `CF`, `CNE`, `IS` | `valueCodeableConcept`                                                |
+| `DT`, `DTM`, `TS`              | `valueDateTime`                                                       |
+| `SN`                           | a `valueQuantity` with a comparator, a `valueRange` or a `valueRatio` |
+| `DR`                           | `valuePeriod`                                                         |
+| `NR`                           | `valueRange`                                                          |
+| `TM`                           | `valueTime`                                                           |
+| `NA`                           | `valueSampledData`                                                    |
+| `ED` with `Base64` encoding    | the guide's `valueAttachment` extension, the payload carried as sent  |
+| `ST`, `TX`, `FT`               | `valueString`                                                         |
+| any other, such as `RP`        | the raw text in `valueString`, with `TRANSFORM_ELEMENT_DROPPED`       |
 
 A numeric value keeps its digits exactly as sent: `210.50` stays `210.50` in the serialized JSON,
 never the number `210.5`. The unit becomes `Quantity.code` only when it is declared UCUM and looks
@@ -127,7 +127,9 @@ const { bundle } = toFhir(parseHL7(raw), {
 });
 const text = serializeResource(bundle);
 
-text.includes('"valueQuantity":{"value":210.50,"unit":"mg/dL","system":"http://unitsofmeasure.org","code":"mg/dL"}'); // => true
+const quantity =
+  '"valueQuantity":{"value":210.50,"unit":"mg/dL","system":"http://unitsofmeasure.org","code":"mg/dL"}';
+text.includes(quantity); // => true
 text.includes('"note":[{"text":"Fasting sample"}]'); // => true
 text.includes('"referenceRange":[{"text":"<200"}]'); // => true
 ```
