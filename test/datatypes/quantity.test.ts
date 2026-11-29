@@ -41,6 +41,61 @@ describe("toFhirQuantity: precision-exact value, UCUM-shape-checked units", () =
     expect(propString(value as FhirComplex, "code")).toBe("kg");
     expect(issues).toEqual([]);
   });
+
+  it("recognizes UCUM through a caller mnemonic the registry resolves to the UCUM URI", () => {
+    const { value, issues } = toFhirQuantity(
+      { raw: "70", value: 70 },
+      { identifier: "kg", nameOfCodingSystem: "99UNITS" },
+      {
+        namingSystem: createNamingSystem({
+          codeSystems: { "99UNITS": "http://unitsofmeasure.org" },
+        }),
+      },
+    );
+    const q = value as FhirComplex;
+    expect(propString(q, "code")).toBe("kg");
+    expect(propString(q, "system")).toBe("http://unitsofmeasure.org");
+    expect(issues).toEqual([]);
+  });
+
+  it("does not treat a caller mnemonic that resolves elsewhere as UCUM", () => {
+    const { value, issues } = toFhirQuantity(
+      { raw: "70", value: 70 },
+      { identifier: "kg", nameOfCodingSystem: "99LOCAL" },
+      {
+        namingSystem: createNamingSystem({
+          codeSystems: { "99LOCAL": "http://example.org/units" },
+        }),
+      },
+    );
+    expect(propString(value as FhirComplex, "code")).toBeUndefined();
+    expect(propString(value as FhirComplex, "system")).toBeUndefined();
+    expect(issues.map((i) => i.code)).toEqual([ISSUE_CODES.TRANSFORM_UNIT_NOT_UCUM]);
+  });
+
+  it("does not treat an unresolved mnemonic as UCUM when no registry is supplied", () => {
+    const { value, issues } = toFhirQuantity(
+      { raw: "70", value: 70 },
+      { identifier: "kg", nameOfCodingSystem: "99UNITS" },
+      {},
+    );
+    expect(propString(value as FhirComplex, "code")).toBeUndefined();
+    expect(issues.map((i) => i.code)).toEqual([ISSUE_CODES.TRANSFORM_UNIT_NOT_UCUM]);
+  });
+
+  it("does not consult the registry for a unit that names no coding system", () => {
+    const { value, issues } = toFhirQuantity(
+      { raw: "70", value: 70 },
+      { identifier: "kg" },
+      {
+        namingSystem: createNamingSystem({
+          codeSystems: { undefined: "http://unitsofmeasure.org" },
+        }),
+      },
+    );
+    expect(propString(value as FhirComplex, "code")).toBeUndefined();
+    expect(issues.map((i) => i.code)).toEqual([ISSUE_CODES.TRANSFORM_UNIT_NOT_UCUM]);
+  });
 });
 
 describe("toFhirQuantity: the non-UCUM unit fail-safe", () => {
