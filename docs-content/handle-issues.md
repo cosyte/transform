@@ -52,7 +52,7 @@ review on any `error`.
 import { parseResource } from "@cosyte/fhir";
 import { toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource('{"resourceType":"Patient","identifier":[{"value":"MRN1"}]}');
+const resource = parseResource('{"resourceType":"Patient","identifier":[{"value":"MRN1"}]}');
 const { value, issues } = toV2Patient(resource, "A28");
 
 const errors = issues.filter((i) => i.severity === "error");

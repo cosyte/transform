@@ -480,7 +480,7 @@
       "members": [
         "assigningAuthorities?: Readonly<Record<string, string>> | undefined",
         "codeSystems?: Readonly<Record<string, string>> | undefined",
-        "envelope?: Omit<BuildMessageInit, \"type\"> | undefined"
+        "envelope?: Omit<BuildMessageInput, \"type\"> | undefined"
       ]
     },
     {

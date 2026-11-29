@@ -335,7 +335,7 @@ describe("the conservative-emit gate decides whether a produced Condition may sh
     const subjectless = complex(
       (built.value as FhirComplex).properties.filter((p) => p.name !== "subject"),
     );
-    const missingSubject = "error CARDINALITY_MIN at Condition.subject";
+    const missingSubject = "error FHIR_CARDINALITY_MIN at Condition.subject";
     const withEntry = validateResource(subjectless, {
       mode: "lenient",
       schemas: EMIT_SCHEMAS,

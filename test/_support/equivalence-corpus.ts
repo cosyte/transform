@@ -543,7 +543,7 @@ const TRIGGERS: Readonly<Record<ReverseInput["kind"], readonly string[]>> = {
  * written (its wire text and its segments' data) and every issue, or what the call threw.
  */
 export function observeReverse(input: ReverseInput): unknown {
-  const parsed = attempt(() => parseResource(input.json).resource);
+  const parsed = attempt(() => parseResource(input.json));
   if (!("returned" in (parsed as object))) return { parse: (parsed as { threw: string }).threw };
   const resource = (parsed as { returned: FhirComplex }).returned;
   const convert = input.kind === "Patient" ? toV2Patient : toV2Observation;

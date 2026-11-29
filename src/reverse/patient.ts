@@ -327,7 +327,7 @@ function pidFields(
  * import { parseResource } from "@cosyte/fhir";
  * import { toV2Patient } from "@cosyte/transform";
  *
- * const { resource } = parseResource('{"resourceType":"Patient","gender":"female"}');
+ * const resource = parseResource('{"resourceType":"Patient","gender":"female"}');
  * const { value, issues } = toV2Patient(resource, "A28");
  * // value.toString() starts "MSH|^~\\&|" and carries "ADT^A28" in MSH-9, then a PID segment
  * void value;

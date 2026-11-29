@@ -28,11 +28,11 @@ importers:
         specifier: ^0.1.4
         version: 0.1.4(eslint@10.14.0)(typescript@5.9.3)
       '@cosyte/fhir':
-        specifier: ^0.1.12
-        version: 0.1.12(fast-check@4.10.2)
+        specifier: ^0.2.0
+        version: 0.2.0(fast-check@4.10.2)
       '@cosyte/hl7':
-        specifier: ^0.1.8
-        version: 0.1.8(fast-check@4.10.2)
+        specifier: ^0.2.0
+        version: 0.2.0(fast-check@4.10.2)
       '@cosyte/prettier-config':
         specifier: ^0.1.2
         version: 0.1.2
@@ -402,8 +402,8 @@ packages:
       eslint: ^9.0.0 || ^10.0.0
       typescript: '>=5.0.0'
 
-  '@cosyte/fhir@0.1.12':
-    resolution: {integrity: sha512-TFaTpuMdDSXk+WODYJ4VGROlU9eIIoSByL5xfo8xBWUX7k/j//l/N118+O7yBgDxzEl1Cr017QaEthDkj1DdFA==}
+  '@cosyte/fhir@0.2.0':
+    resolution: {integrity: sha512-OuVgo307h2zg+xY3hqU87PMTattsE2AEfY/MG5op0Co/5Q5RdxM7Opr3I++WJsP90piGNGAY3LcOXspZVXppQg==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       fast-check: ^4.0.0
@@ -411,8 +411,8 @@ packages:
       fast-check:
         optional: true
 
-  '@cosyte/hl7@0.1.8':
-    resolution: {integrity: sha512-5xlmD818oeuSKUkSB283RsR/l/qmfXhyZ+PcnULIu/BXXcz+2CP3k2S9bi8ysS9UOqMRLOEpa0hXoTZWKo0+sw==}
+  '@cosyte/hl7@0.2.0':
+    resolution: {integrity: sha512-KVvLj8EthFE7m4mVkw3ER+TiNGzDJEUzGFG57SDvGQpOkYoqIUh8wHtmexYlLQxLMY1pUPHTQ6d1N0ocEFTQQQ==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       fast-check: ^4.0.0
@@ -3274,11 +3274,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@cosyte/fhir@0.1.12(fast-check@4.10.2)':
+  '@cosyte/fhir@0.2.0(fast-check@4.10.2)':
     optionalDependencies:
       fast-check: 4.10.2
 
-  '@cosyte/hl7@0.1.8(fast-check@4.10.2)':
+  '@cosyte/hl7@0.2.0(fast-check@4.10.2)':
     optionalDependencies:
       fast-check: 4.10.2
 

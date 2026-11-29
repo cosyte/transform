@@ -16,7 +16,7 @@ import { parseHL7 } from "@cosyte/hl7";
 import { parseResource } from "@cosyte/fhir";
 import { toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     identifier: [

@@ -39,7 +39,7 @@ const CONFORMANT_PATIENT = {
 } as const;
 
 function model(resource: unknown): FhirComplex {
-  return parseResource(JSON.stringify(resource)).resource;
+  return parseResource(JSON.stringify(resource));
 }
 
 /** Wrap resources in a message Bundle, the shape the harness actually walks. */
@@ -79,7 +79,7 @@ describe("D1: the harness bites on a profile violation, and stays quiet on a con
     const errors = errorFindings(validateBundle(bundle(violating), US_CORE_PATIENT));
     expect(errors.length).toBeGreaterThan(0);
     expect(errors.map((f) => f.path)).toContain("Patient.identifier.system");
-    expect(errors.map((f) => f.code)).toContain("CARDINALITY_MIN");
+    expect(errors.map((f) => f.code)).toContain("FHIR_CARDINALITY_MIN");
 
     // The SAME resource against base R4 alone is clean, which is what makes this a PROFILE finding
     // rather than a resource that was broken in some other way.
@@ -115,17 +115,17 @@ describe("D1: the harness bites on a profile violation, and stays quiet on a con
     const badCode = errorFindings(
       validateBundle(bundle({ ...CONFORMANT_PATIENT, gender: "masculine" }), null),
     );
-    expect(has(badCode, "CODE_INVALID", "Patient.gender")).toBe(true);
+    expect(has(badCode, "FHIR_CODE_INVALID", "Patient.gender")).toBe(true);
 
     const badPrimitive = errorFindings(
       validateBundle(bundle({ ...CONFORMANT_PATIENT, birthDate: "not-a-date" }), null),
     );
-    expect(has(badPrimitive, "PRIMITIVE_INVALID", "Patient.birthDate")).toBe(true);
+    expect(has(badPrimitive, "FHIR_PRIMITIVE_INVALID", "Patient.birthDate")).toBe(true);
 
     const unknownElement = errorFindings(
       validateBundle(bundle({ ...CONFORMANT_PATIENT, notAnR4Element: "x" }), null),
     );
-    expect(unknownElement.map((f) => f.code)).toContain("UNKNOWN_ELEMENT");
+    expect(unknownElement.map((f) => f.code)).toContain("FHIR_UNKNOWN_ELEMENT");
 
     // And the same Patient with none of those three defects is clean, so each assertion above is a
     // measurement of the defect and not of the resource.

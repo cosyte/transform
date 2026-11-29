@@ -27,7 +27,7 @@ function clone(result: ConformanceResult): Mutable<ConformanceResult> {
 }
 
 const ERROR_FINDING: Finding = {
-  code: "CARDINALITY_MIN",
+  code: "FHIR_CARDINALITY_MIN",
   severity: "error",
   path: "Injected.byThisSuite",
   message: "Injected by the conformance suite to prove the check refuses.",

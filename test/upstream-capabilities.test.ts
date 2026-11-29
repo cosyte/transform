@@ -17,7 +17,13 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { buildAdt, encodeComposite, parseHL7, type BuildAdtInit, type RawField } from "@cosyte/hl7";
+import {
+  buildAdt,
+  encodeComposite,
+  parseHL7,
+  type BuildAdtInput,
+  type RawField,
+} from "@cosyte/hl7";
 
 describe("@cosyte/hl7 exposes an ADT message builder", () => {
   it("exports buildAdt as a callable function", () => {
@@ -25,7 +31,7 @@ describe("@cosyte/hl7 exposes an ADT message builder", () => {
   });
 
   it("assembles a PID + PV1 ADT that reads back the values it was given", () => {
-    const init: BuildAdtInit = {
+    const init: BuildAdtInput = {
       sendingApp: "SENDAPP",
       receivingApp: "RCVAPP",
       patient: {

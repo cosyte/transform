@@ -45,7 +45,7 @@ function fullUrls(result: TransformResult): string[] {
 
 /** The resourceType of each entry, in order. */
 function entryTypes(result: TransformResult): string[] {
-  const parsed = parseResource(serializeResource(result.bundle)).resource;
+  const parsed = parseResource(serializeResource(result.bundle));
   const entry = getProperty(parsed, "entry");
   if (entry === undefined || !isList(entry)) return [];
   return entry.items.map((e) => {

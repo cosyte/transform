@@ -18,7 +18,7 @@ const UCUM = "http://unitsofmeasure.org";
 function observation(json: Record<string, unknown>): FhirComplex {
   return parseResource(
     JSON.stringify({ resourceType: "Observation", code: { coding: [LOINC] }, ...json }),
-  ).resource;
+  );
 }
 
 const codes = (result: { issues: readonly { code: string }[] }): string[] =>
@@ -67,7 +67,7 @@ describe("toV2Observation: the emitted message", () => {
     const { value } = toV2Observation(
       parseResource(
         '{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"http://loinc.org","code":"789-8"}]},"valueQuantity":{"value":120.50}}',
-      ).resource,
+      ),
       "R01",
     );
     expect(parseHL7(value?.toString() ?? "").get("OBX.5")).toBe("120.50");
@@ -102,7 +102,7 @@ describe("toV2Observation: a v2-required field with no FHIR source is declared, 
   const bare = () =>
     parseResource(
       '{"resourceType":"Observation","code":{"coding":[{"system":"http://loinc.org","code":"789-8"}]}}',
-    ).resource;
+    );
 
   it("flags OBX-11 when the Observation carries no status", () => {
     const result = toV2Observation(bare(), "R01");
@@ -139,7 +139,7 @@ describe("toV2Observation: a v2-required field with no FHIR source is declared, 
 
   it("says so when it declines to emit any message at all", () => {
     const result = toV2Observation(
-      parseResource('{"resourceType":"Observation","status":"final"}').resource,
+      parseResource('{"resourceType":"Observation","status":"final"}'),
       "R01",
     );
     expect(result.value).toBeUndefined();
@@ -170,7 +170,7 @@ describe("toV2Observation: refusals that never guess", () => {
     const result = toV2Observation(
       parseResource(
         '{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"http://example.org/local","code":"X"}]}}',
-      ).resource,
+      ),
       "R01",
     );
     expect(result.value).toBeUndefined();
@@ -203,7 +203,7 @@ describe("toV2Observation: refusals that never guess", () => {
     const result = toV2Observation(
       parseResource(
         '{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"http://loinc.org","code":"789-8"}]},"valueQuantity":{"value":1e3}}',
-      ).resource,
+      ),
       "R01",
     );
     expect(codes(result)).toContain(ISSUE_CODES.TRANSFORM_VALUE_NOT_REPRESENTABLE);
@@ -287,7 +287,7 @@ describe("toV2Observation: refusals that never guess", () => {
   });
 
   it("refuses a resource of another type", () => {
-    const result = toV2Observation(parseResource('{"resourceType":"Patient"}').resource, "R01");
+    const result = toV2Observation(parseResource('{"resourceType":"Patient"}'), "R01");
     expect(result.value).toBeUndefined();
     expect(result.issues[0]?.code).toBe(ISSUE_CODES.TRANSFORM_UNSUPPORTED_RESOURCE);
     expect(result.issues[0]?.fhirPath).toBe("Patient");
@@ -297,7 +297,7 @@ describe("toV2Observation: refusals that never guess", () => {
 describe("toV2Observation: the never-throw guardrail on malformed input", () => {
   it("flags an observation with no code rather than emitting a code-less OBX", () => {
     const result = toV2Observation(
-      parseResource('{"resourceType":"Observation","status":"final"}').resource,
+      parseResource('{"resourceType":"Observation","status":"final"}'),
       "R01",
     );
     expect(result.value).toBeUndefined();
@@ -358,8 +358,7 @@ describe("toV2Observation: the never-throw guardrail on malformed input", () => 
 
   it("carries CodeableConcept.text into CWE.9 when no coding resolves", () => {
     const { value } = toV2Observation(
-      parseResource('{"resourceType":"Observation","status":"final","code":{"text":"Hemoglobin"}}')
-        .resource,
+      parseResource('{"resourceType":"Observation","status":"final","code":{"text":"Hemoglobin"}}'),
       "R01",
     );
     expect(parseHL7(value?.toString() ?? "").get("OBX.3.9")).toBe("Hemoglobin");

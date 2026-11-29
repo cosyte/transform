@@ -277,7 +277,7 @@ export function loadDefinitions(repoRoot: string, vendorDir?: string): HarnessDe
   const expander = new ValueSetExpander([base, profiles]);
   const schemas = deriveResourceSchemas(base, expander);
   const load = (raw: Record<string, unknown>): StructureDefinition | undefined => {
-    const { resource } = parseResource(JSON.stringify(raw));
+    const resource = parseResource(JSON.stringify(raw));
     return loadStructureDefinition(resource);
   };
   const baseByUrl = loadStructureDefinitions(base, load);
@@ -368,7 +368,7 @@ export function bundleResources(bundle: FhirComplex): { type: string; resource: 
     if (entry.resource === undefined) continue;
     const type = entry.resource["resourceType"];
     if (typeof type !== "string") continue;
-    out.push({ type, resource: parseResource(JSON.stringify(entry.resource)).resource });
+    out.push({ type, resource: parseResource(JSON.stringify(entry.resource)) });
   }
   return out;
 }

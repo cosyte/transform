@@ -79,7 +79,7 @@ const OBR_WITH_OCCURRENCE = seg("OBR", {
 
 /** The first resource of `type` in the emitted bundle, re-read from its serialized form. */
 function resourceOf(result: TransformResult, type: string): FhirComplex | undefined {
-  const entry = getProperty(parseResource(serializeResource(result.bundle)).resource, "entry");
+  const entry = getProperty(parseResource(serializeResource(result.bundle)), "entry");
   if (entry === undefined || !isList(entry)) return undefined;
   for (const e of entry.items) {
     const res = isComplex(e) ? getProperty(e, "resource") : undefined;
