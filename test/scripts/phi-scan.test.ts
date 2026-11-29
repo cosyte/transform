@@ -139,7 +139,9 @@ function findings(stderr: string): string[] {
 }
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "phi-scan-"));
+  // By its real path: the scanner refuses a path that passes through a symbolic link, and the temp
+  // dir can be one (on macOS `/var` links to `/private/var`).
+  dir = realpathSync(mkdtempSync(join(tmpdir(), "phi-scan-")));
 });
 
 afterAll(() => {
