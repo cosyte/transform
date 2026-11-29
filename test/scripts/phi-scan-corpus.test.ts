@@ -22,10 +22,10 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { CORPUS_DIR, CORPUS_FILE } from "../../scripts/conformance/corpus.js";
 import { VENDOR_DIR } from "../../scripts/conformance/pinned-packages.js";
+import { TSX_CLI } from "../_support/tsx-cli.js";
 
 const REPO_ROOT = process.cwd();
 const SCANNER = join(REPO_ROOT, "scripts", "phi-scan.ts");
-const TSX_BIN = join(REPO_ROOT, "node_modules", ".bin", "tsx");
 
 /** A dashed SSN shape no allow-list entry covers. Never one literal in this file. */
 const UNCOVERED_SSN = ["321", "54", "9876"].join("-");
@@ -44,7 +44,7 @@ interface RunResult {
 }
 
 function scan(args: readonly string[]): RunResult {
-  const r = spawnSync(TSX_BIN, [SCANNER, ...args], {
+  const r = spawnSync(process.execPath, [TSX_CLI, SCANNER, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     shell: false,

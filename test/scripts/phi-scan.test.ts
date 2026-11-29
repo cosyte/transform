@@ -53,9 +53,10 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
+import { TSX_CLI } from "../_support/tsx-cli.js";
+
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
-const TSX_BIN = join(REPO_ROOT, "node_modules", ".bin", "tsx");
 
 // ---------------------------------------------------------------------------
 // The assembled violator values. See the banner at the top of this file.
@@ -85,7 +86,7 @@ interface RunResult {
 }
 
 function runScanner(args: string[]): RunResult {
-  const r = spawnSync(TSX_BIN, [SCANNER_PATH, ...args], {
+  const r = spawnSync(process.execPath, [TSX_CLI, SCANNER_PATH, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     shell: false,
@@ -139,7 +140,9 @@ function findings(stderr: string): string[] {
 }
 
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "phi-scan-"));
+  // By its real path: the scanner refuses a path that passes through a symbolic link, and the temp
+  // dir can be one (on macOS `/var` links to `/private/var`).
+  dir = realpathSync(mkdtempSync(join(tmpdir(), "phi-scan-")));
 });
 
 afterAll(() => {
@@ -375,7 +378,11 @@ function gitOut(cwd: string, args: string[]): string {
 }
 
 function runIn(cwd: string, args: string[]): RunResult {
-  const r = spawnSync(TSX_BIN, [SCANNER_PATH, ...args], { cwd, encoding: "utf8", shell: false });
+  const r = spawnSync(process.execPath, [TSX_CLI, SCANNER_PATH, ...args], {
+    cwd,
+    encoding: "utf8",
+    shell: false,
+  });
   return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
 
