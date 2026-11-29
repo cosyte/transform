@@ -55,7 +55,7 @@ function wire(result: TransformResult): string {
 }
 
 function entryTypes(result: TransformResult): string[] {
-  const parsed = parseResource(wire(result)).resource;
+  const parsed = parseResource(wire(result));
   const entry = getProperty(parsed, "entry");
   if (entry === undefined || !isList(entry)) return [];
   return entry.items.map((e) => {
@@ -67,7 +67,7 @@ function entryTypes(result: TransformResult): string[] {
 
 /** The serialized JSON of the first resource of `type` in the bundle, or `""` when there is none. */
 function resourceJson(result: TransformResult, type: string): string {
-  const parsed = parseResource(wire(result)).resource;
+  const parsed = parseResource(wire(result));
   const entry = getProperty(parsed, "entry");
   if (entry === undefined || !isList(entry)) return "";
   for (const e of entry.items) {

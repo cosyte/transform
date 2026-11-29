@@ -22,7 +22,7 @@ fields in `envelope`.
 import { parseResource } from "@cosyte/fhir";
 import { toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Patient",
     identifier: [{ system: "urn:oid:2.16.840.1.113883.19", value: "MRN12345" }],
@@ -51,7 +51,7 @@ assigning authority, flagged with `TRANSFORM_NO_V2_TARGET` rather than invented.
 import { parseResource } from "@cosyte/fhir";
 import { toV2Observation } from "@cosyte/transform";
 
-const { resource } = parseResource(
+const resource = parseResource(
   JSON.stringify({
     resourceType: "Observation",
     status: "final",
@@ -83,7 +83,7 @@ An absent or empty trigger returns no message and `TRANSFORM_MISSING_TRIGGER`, a
 import { parseResource } from "@cosyte/fhir";
 import { ISSUE_CODES, toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource('{"resourceType":"Patient","gender":"female"}');
+const resource = parseResource('{"resourceType":"Patient","gender":"female"}');
 
 const refused = toV2Patient(resource, "");
 refused.value; // => undefined
@@ -100,7 +100,7 @@ one and leaves the field empty:
 import { parseResource } from "@cosyte/fhir";
 import { ISSUE_CODES, toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Patient","name":[{"family":"Public"}],"gender":"other"}',
 );
 const { issues } = toV2Patient(resource, "A28");
@@ -127,7 +127,7 @@ issues say so with `TRANSFORM_V2_REQUIRED_FIELD_ABSENT` at `error` severity:
 import { parseResource } from "@cosyte/fhir";
 import { ISSUE_CODES, toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource('{"resourceType":"Patient","identifier":[{"value":"MRN1"}]}');
+const resource = parseResource('{"resourceType":"Patient","identifier":[{"value":"MRN1"}]}');
 const { value, issues } = toV2Patient(resource, "A28");
 
 value?.toString().includes("PID|||MRN1"); // => true
@@ -143,7 +143,7 @@ resource grounds a single field of the segment, there is no message at all, and 
 import { parseResource } from "@cosyte/fhir";
 import { ISSUE_CODES, toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource('{"resourceType":"Patient"}');
+const resource = parseResource('{"resourceType":"Patient"}');
 const { value, issues } = toV2Patient(resource, "A28");
 
 value; // => undefined

@@ -82,7 +82,7 @@ function wire(result: TransformResult): string {
 
 /** The serialized JSON of the single `Observation` in the bundle, or `""` when none was emitted. */
 function observationJson(result: TransformResult): string {
-  const parsed = parseResource(wire(result)).resource;
+  const parsed = parseResource(wire(result));
   const entry = getProperty(parsed, "entry");
   if (entry === undefined || !isList(entry)) return "";
   for (const e of entry.items) {

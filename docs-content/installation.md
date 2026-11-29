@@ -33,8 +33,9 @@ not protect you from a break. `--save-exact` records the exact version.
 
 `@cosyte/hl7` and `@cosyte/fhir` are declared as **peer dependencies**: `transform` maps between the
 models they own, so a consumer supplies them. Both are on the registry, and the command above
-installs them beside this package. `@cosyte/fhir` must be 0.1.12 or later: the emit gate hands
-`validateResource` a schema registry it builds once, an option older releases do not read.
+installs them beside this package. Both must be on their 0.2 line: this package uses the names
+those releases introduced, such as `UCUM_URI` from `@cosyte/fhir` and `withSegment` from
+`@cosyte/hl7`.
 
 This repo's own tests install both peers from the registry, exactly as a consumer does.
 

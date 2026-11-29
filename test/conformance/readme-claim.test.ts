@@ -103,7 +103,7 @@ describe("F1: the README's validation claim points at the published result and m
       for (const resource of message.resources) {
         for (const verdict of resource.profileVerdicts) {
           for (const finding of verdict.findings) {
-            if (finding.severity === "error" && finding.code === "CARDINALITY_MIN") {
+            if (finding.severity === "error" && finding.code === "FHIR_CARDINALITY_MIN") {
               missing.add(finding.path);
             }
           }

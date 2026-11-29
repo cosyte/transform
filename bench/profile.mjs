@@ -57,7 +57,7 @@ function messagesOf(raw) {
 
 /** The resources of a Bundle's entries, read once. */
 function entryResources(text) {
-  const entries = getProperty(parseResource(text).resource, "entry");
+  const entries = getProperty(parseResource(text), "entry");
   if (entries === undefined || !isList(entries)) return [];
   return entries.items.flatMap((entry) => {
     const resource = isComplex(entry) ? getProperty(entry, "resource") : undefined;

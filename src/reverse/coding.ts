@@ -15,7 +15,7 @@
  * @packageDocumentation
  */
 
-import { type BuildMessageInit } from "@cosyte/hl7";
+import { type BuildMessageInput } from "@cosyte/hl7";
 import { type FhirComplex } from "@cosyte/fhir";
 
 import { ISSUE_CODES } from "../diagnostics/codes.js";
@@ -58,7 +58,7 @@ export interface ReverseOptions {
    * id, timestamp, version, processing id). The message type is never taken from here: it is fixed
    * by the shape plus the caller's trigger argument.
    */
-  readonly envelope?: Omit<BuildMessageInit, "type">;
+  readonly envelope?: Omit<BuildMessageInput, "type">;
 }
 
 /**
@@ -72,7 +72,7 @@ export interface ReverseContext {
   /** The v2 assigning-authority namespace for an `Identifier.system`, or `undefined`. */
   readonly namespaceFor: (system: string) => string | undefined;
   /** The MSH envelope fields to build the message with. */
-  readonly envelope: Omit<BuildMessageInit, "type">;
+  readonly envelope: Omit<BuildMessageInput, "type">;
 }
 
 /** The inversion of the default registry alone: its seed is frozen, so it is built once. */

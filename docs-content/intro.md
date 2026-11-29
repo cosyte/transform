@@ -62,9 +62,10 @@ channel.
 
 ## Status
 
-**The 0.2 line**, published to npm. Below 1.0 every release is a patch, and a change a caller must
-act on ships as a patch whose changelog entry says what to change, so a caret range does not
-protect you from a break: pin the exact version, as [Installation](./installation.md) shows.
+**The 0.2 line**, published to npm. Below 1.0 a release is a patch unless we approve a minor, and a minor
+carries a migration table in its changelog entry. A change a caller must act on can still ship as a
+patch whose changelog entry says what to change, so a caret range does not protect you from a
+break: pin the exact version, as [Installation](./installation.md) shows.
 
 ## Next
 

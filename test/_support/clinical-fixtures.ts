@@ -100,7 +100,7 @@ export function fullUrls(result: TransformResult): Set<string> {
 
 /** The resourceType of each bundle entry, in order. */
 export function entryTypes(result: TransformResult): string[] {
-  const parsed = parseResource(serializeResource(result.bundle)).resource;
+  const parsed = parseResource(serializeResource(result.bundle));
   const entry = getProperty(parsed, "entry");
   if (entry === undefined || !isList(entry)) return [];
   return entry.items.map((e) => {

@@ -339,12 +339,18 @@ describe("the conservative-emit gate decides whether a produced Procedure may sh
         expect.arrayContaining([`Procedure.${required}`]),
       ]);
 
-      // Without the schema entry the same resource passes: the check can fail, and this is why.
+      // Without the schema entry the same resource is refused too, by the same diagnostic:
+      // `@cosyte/fhir` enforces R4's own `Procedure.subject` and `Procedure.status` 1..1. So the
+      // refusal is asserted with and without the entry, and neither schema set lets it ship.
       const withoutEntry = validateResource(stripped, {
         mode: "lenient",
         schemas: EMIT_SCHEMAS.filter((s) => s.type !== "Procedure"),
       });
-      expect([required, withoutEntry.valid]).toEqual([required, true]);
+      expect([required, withoutEntry.valid]).toEqual([required, false]);
+      expect([required, withoutEntry.issues.map((i) => i.expression)]).toEqual([
+        required,
+        expect.arrayContaining([`Procedure.${required}`]),
+      ]);
     }
   });
 

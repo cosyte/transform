@@ -34,7 +34,7 @@ const obr = (f: Readonly<Record<number, string>>) => seg("OBR", f);
 const obx = (f: Readonly<Record<number, string>>) => seg("OBX", f);
 
 function entryTypes(result: TransformResult): string[] {
-  const parsed = parseResource(serializeResource(result.bundle)).resource;
+  const parsed = parseResource(serializeResource(result.bundle));
   const entry = getProperty(parsed, "entry");
   if (entry === undefined || !isList(entry)) return [];
   return entry.items.map((e) => {

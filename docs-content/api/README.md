@@ -403,7 +403,7 @@ registry's seed, so one declaration serves both directions.
 
 ##### envelope?
 
-> `readonly` `optional` **envelope?**: `Omit`\<`BuildMessageInit`, `"type"`\>
+> `readonly` `optional` **envelope?**: `Omit`\<`BuildMessageInput`, `"type"`\>
 
 MSH envelope fields for the emitted message (sending/receiving application and facility, control
 id, timestamp, version, processing id). The message type is never taken from here: it is fixed
@@ -3214,7 +3214,7 @@ Caller-vetted reverse context: code systems and the MSH envelope.
 import { parseResource } from "@cosyte/fhir";
 import { toV2Observation } from "@cosyte/transform";
 
-const { resource } = parseResource(
+const resource = parseResource(
   '{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"http://loinc.org","code":"789-8"}]}}',
 );
 const { value, issues } = toV2Observation(resource, "R01");
@@ -3277,7 +3277,7 @@ Caller-vetted reverse context: assigning authorities, code systems, MSH envelope
 import { parseResource } from "@cosyte/fhir";
 import { toV2Patient } from "@cosyte/transform";
 
-const { resource } = parseResource('{"resourceType":"Patient","gender":"female"}');
+const resource = parseResource('{"resourceType":"Patient","gender":"female"}');
 const { value, issues } = toV2Patient(resource, "A28");
 // value.toString() starts "MSH|^~\\&|" and carries "ADT^A28" in MSH-9, then a PID segment
 void value;

@@ -74,11 +74,11 @@ One row per error-severity finding, per resource instance: a table's rows count 
 
 | resource | in the Bundle | validated against | element | finding | what it means |
 |---|---|---|---|---|---|
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | CARDINALITY_MIN | Required element is missing. |
-| RelatedPerson | entry 4 | `us-core-relatedperson` 9.0.0 | `RelatedPerson.active` | CARDINALITY_MIN | Required element is missing. |
-| Coverage | entry 6 | `us-core-coverage` 9.0.0 | `Coverage` | INVARIANT_VIOLATED (us-core-15) | A resource invariant (content-validation constraint) was violated. |
-| Coverage | entry 6 | `us-core-coverage` 9.0.0 | `Coverage.relationship` | CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| RelatedPerson | entry 4 | `us-core-relatedperson` 9.0.0 | `RelatedPerson.active` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Coverage | entry 6 | `us-core-coverage` 9.0.0 | `Coverage` | FHIR_INVARIANT_VIOLATED (us-core-15) | A resource invariant (content-validation constraint) was violated. |
+| Coverage | entry 6 | `us-core-coverage` 9.0.0 | `Coverage.relationship` | FHIR_CARDINALITY_MIN | Required element is missing. |
 
 ### SIU_S12
 
@@ -86,9 +86,9 @@ One row per error-severity finding, per resource instance: a table's rows count 
 
 | resource | in the Bundle | validated against | element | finding | what it means |
 |---|---|---|---|---|---|
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | CARDINALITY_MIN | Required element is missing. |
-| Appointment | entry 4 | base R4 4.0.1 | `Appointment` | INVARIANT_VIOLATED (app-3) | A resource invariant (content-validation constraint) was violated. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Appointment | entry 4 | base R4 4.0.1 | `Appointment` | FHIR_INVARIANT_VIOLATED (app-3) | A resource invariant (content-validation constraint) was violated. |
 
 ### ORM_O01
 
@@ -96,10 +96,10 @@ One row per error-severity finding, per resource instance: a table's rows count 
 
 | resource | in the Bundle | validated against | element | finding | what it means |
 |---|---|---|---|---|---|
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | CARDINALITY_MIN | Required element is missing. |
-| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage` | INVARIANT_VIOLATED (us-core-15) | A resource invariant (content-validation constraint) was violated. |
-| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage.relationship` | CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage` | FHIR_INVARIANT_VIOLATED (us-core-15) | A resource invariant (content-validation constraint) was violated. |
+| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage.relationship` | FHIR_CARDINALITY_MIN | Required element is missing. |
 
 ### OML_O21
 
@@ -107,10 +107,10 @@ One row per error-severity finding, per resource instance: a table's rows count 
 
 | resource | in the Bundle | validated against | element | finding | what it means |
 |---|---|---|---|---|---|
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | CARDINALITY_MIN | Required element is missing. |
-| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage` | INVARIANT_VIOLATED (us-core-15) | A resource invariant (content-validation constraint) was violated. |
-| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage.relationship` | CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage` | FHIR_INVARIANT_VIOLATED (us-core-15) | A resource invariant (content-validation constraint) was violated. |
+| Coverage | entry 5 | `us-core-coverage` 9.0.0 | `Coverage.relationship` | FHIR_CARDINALITY_MIN | Required element is missing. |
 
 ### ORU_R01
 
@@ -118,18 +118,18 @@ One row per error-severity finding, per resource instance: a table's rows count 
 
 | resource | in the Bundle | validated against | element | finding | what it means |
 |---|---|---|---|---|---|
-| Patient | entry 2 | `us-core-patient` 9.0.0 | `Patient.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | CARDINALITY_MIN | Required element is missing. |
-| DiagnosticReport | entry 4 | `us-core-diagnosticreport-lab` 9.0.0 | `DiagnosticReport` | INVARIANT_VIOLATED (us-core-9) | A resource invariant (content-validation constraint) was violated. |
-| DiagnosticReport | entry 4 | `us-core-diagnosticreport-lab` 9.0.0 | `DiagnosticReport.category` | CARDINALITY_MIN | Required element is missing. |
-| DiagnosticReport | entry 4 | `us-core-diagnosticreport-lab` 9.0.0 | `DiagnosticReport.category:LaboratorySlice` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 5 | `us-core-observation-lab` 9.0.0 | `Observation.category` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 5 | `us-core-observation-lab` 9.0.0 | `Observation.category:us-core` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 6 | `us-core-observation-lab` 9.0.0 | `Observation.category` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 6 | `us-core-observation-lab` 9.0.0 | `Observation.category:us-core` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 7 | `us-core-observation-lab` 9.0.0 | `Observation.category` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 7 | `us-core-observation-lab` 9.0.0 | `Observation.category:us-core` | CARDINALITY_MIN | Required element is missing. |
+| Patient | entry 2 | `us-core-patient` 9.0.0 | `Patient.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| DiagnosticReport | entry 4 | `us-core-diagnosticreport-lab` 9.0.0 | `DiagnosticReport` | FHIR_INVARIANT_VIOLATED (us-core-9) | A resource invariant (content-validation constraint) was violated. |
+| DiagnosticReport | entry 4 | `us-core-diagnosticreport-lab` 9.0.0 | `DiagnosticReport.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| DiagnosticReport | entry 4 | `us-core-diagnosticreport-lab` 9.0.0 | `DiagnosticReport.category:LaboratorySlice` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 5 | `us-core-observation-lab` 9.0.0 | `Observation.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 5 | `us-core-observation-lab` 9.0.0 | `Observation.category:us-core` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 6 | `us-core-observation-lab` 9.0.0 | `Observation.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 6 | `us-core-observation-lab` 9.0.0 | `Observation.category:us-core` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 7 | `us-core-observation-lab` 9.0.0 | `Observation.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 7 | `us-core-observation-lab` 9.0.0 | `Observation.category:us-core` | FHIR_CARDINALITY_MIN | Required element is missing. |
 
 ### MDM_T02
 
@@ -137,10 +137,10 @@ One row per error-severity finding, per resource instance: a table's rows count 
 
 | resource | in the Bundle | validated against | element | finding | what it means |
 |---|---|---|---|---|---|
-| Patient | entry 2 | `us-core-patient` 9.0.0 | `Patient.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | CARDINALITY_MIN | Required element is missing. |
-| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | CARDINALITY_MIN | Required element is missing. |
-| DocumentReference | entry 4 | `us-core-documentreference` 9.0.0 | `DocumentReference.category` | CARDINALITY_MIN | Required element is missing. |
+| Patient | entry 2 | `us-core-patient` 9.0.0 | `Patient.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.identifier.system` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Encounter | entry 3 | `us-core-encounter` 9.0.0 | `Encounter.type` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| DocumentReference | entry 4 | `us-core-documentreference` 9.0.0 | `DocumentReference.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
 
 ### VXU_V04
 
@@ -148,10 +148,10 @@ One row per error-severity finding, per resource instance: a table's rows count 
 
 | resource | in the Bundle | validated against | element | finding | what it means |
 |---|---|---|---|---|---|
-| Observation | entry 6 | `us-core-simple-observation` 9.0.0 | `Observation.category` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 7 | `us-core-simple-observation` 9.0.0 | `Observation.category` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 8 | `us-core-simple-observation` 9.0.0 | `Observation.category` | CARDINALITY_MIN | Required element is missing. |
-| Observation | entry 9 | `us-core-simple-observation` 9.0.0 | `Observation.category` | CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 6 | `us-core-simple-observation` 9.0.0 | `Observation.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 7 | `us-core-simple-observation` 9.0.0 | `Observation.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 8 | `us-core-simple-observation` 9.0.0 | `Observation.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
+| Observation | entry 9 | `us-core-simple-observation` 9.0.0 | `Observation.category` | FHIR_CARDINALITY_MIN | Required element is missing. |
 
 ## The reviewed claims
 

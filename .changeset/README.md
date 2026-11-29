@@ -15,7 +15,8 @@ empty changeset is never written:
 pnpm changeset
 ```
 
-Every changeset is a **patch**, whatever it carries: a fix, an addition, or a breaking change. A
+Below 1.0 a changeset is a **patch**, whatever it carries (a fix, an addition, or a breaking
+change), unless we approve a **minor**, whose changeset carries a migration table. A
 change a caller must act on (renaming or removing an export, an option, a result shape, or an
 issue code) adds a paragraph that opens `What a caller must change:` and says what to edit. A
 change that asks nothing of a caller carries no such paragraph. Consumers pin an exact version, so

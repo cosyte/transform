@@ -20,7 +20,7 @@ import { type CWE, type NM } from "@cosyte/hl7";
 import {
   decimal,
   primitive,
-  UCUM_SYSTEM,
+  UCUM_URI,
   validateUcumShape,
   type FhirComplex,
   type FhirNode,
@@ -132,7 +132,7 @@ export function quantityFromRawMagnitude(
     const mnemonic = units.nameOfCodingSystem;
     const declaredUcum =
       mnemonic === "UCUM" ||
-      (mnemonic !== undefined && ctx.namingSystem?.resolveCodeSystem(mnemonic) === UCUM_SYSTEM);
+      (mnemonic !== undefined && ctx.namingSystem?.resolveCodeSystem(mnemonic) === UCUM_URI);
     if (
       declaredUcum &&
       unitCode !== undefined &&
@@ -140,7 +140,7 @@ export function quantityFromRawMagnitude(
       validateUcumShape(unitCode) === "ok"
     ) {
       ucumCode = unitCode;
-      system = UCUM_SYSTEM;
+      system = UCUM_URI;
       unitStr = unitDisplay ?? unitCode;
     } else {
       // Non-UCUM or unvalidatable → preserve verbatim, no code/system, magnitude untouched.

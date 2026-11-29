@@ -433,7 +433,7 @@ function obxFields(
  * import { parseResource } from "@cosyte/fhir";
  * import { toV2Observation } from "@cosyte/transform";
  *
- * const { resource } = parseResource(
+ * const resource = parseResource(
  *   '{"resourceType":"Observation","status":"final","code":{"coding":[{"system":"http://loinc.org","code":"789-8"}]}}',
  * );
  * const { value, issues } = toV2Observation(resource, "R01");

@@ -193,7 +193,7 @@ function noteOptions(): ScalingGateOptions<Hl7Message, TransformResult> {
 
 /** The Observations of a synthetic searchset Bundle, read once outside every timed phase. */
 const observations = (i: number, entries: number): FhirComplex[] =>
-  entryResources(parseResource(observationBundle(i, entries)).resource);
+  entryResources(parseResource(observationBundle(i, entries)));
 
 /** Every Observation written back to v2, in order, as a caller holding a Bundle would. */
 function reverseAll(resources: readonly FhirComplex[]): ReverseResult[] {

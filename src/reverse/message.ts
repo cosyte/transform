@@ -313,7 +313,7 @@ export function emitMessage(
       issue(ISSUE_CODES.TRANSFORM_V2_REQUIRED_FIELD_ABSENT, field.location, field.fhirPath),
     );
   }
-  return buildMessage({ ...ctx.envelope, type: `${shape.messageCode}^${trigger}` }).addSegment(
+  return buildMessage({ ...ctx.envelope, type: `${shape.messageCode}^${trigger}` }).withSegment(
     shape.segment,
     segmentFields(byPosition),
   );

@@ -48,7 +48,7 @@ function messagesOf(raw) {
 
 /** The resources of a Bundle's entries, read once. */
 function entryResources(text) {
-  const entries = getProperty(parseResource(text).resource, "entry");
+  const entries = getProperty(parseResource(text), "entry");
   if (entries === undefined || !isList(entries)) return [];
   return entries.items.flatMap((entry) => {
     const resource = isComplex(entry) ? getProperty(entry, "resource") : undefined;
@@ -221,7 +221,7 @@ const benchmarks = [
     name: "toV2Patient: Patient",
     sizes: fhirSizes(
       [{ label: "1 Patient, 0.4 KiB", inputs: 64, build: (i) => patientJson(i) }],
-      (text) => parseResource(text).resource,
+      (text) => parseResource(text),
     ),
     bind: (transform) => (resource) => {
       const result = transform.toV2Patient(resource, "A28", REVERSE_OPTIONS);

@@ -308,7 +308,7 @@ export function deriveResourceSchemas(
       // ▶ `UNBOUNDED` IS `Infinity`, so this guard tests for NaN and NOT for finiteness. A
       // finiteness test here silently dropped every `0..*` element of every resource, which is most
       // of the interesting ones (`Patient.name`, `Patient.identifier`, `Bundle.entry`), and the
-      // validator then reported each of them as an UNKNOWN_ELEMENT error: a schema hole that
+      // validator then reported each of them as an FHIR_UNKNOWN_ELEMENT error: a schema hole that
       // manufactures findings rather than one that hides them, but wrong in both directions.
       const max = maxRaw === "*" ? UNBOUNDED : Number.parseInt(maxRaw, 10);
       if (Number.isNaN(max)) continue;

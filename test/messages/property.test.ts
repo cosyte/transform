@@ -138,7 +138,7 @@ function assertResult(result: TransformResult): void {
   for (const r of refs) expect(urls.has(r)).toBe(true);
   // (4) every emitted resource is structurally valid: Patient strict, the rest against the emit
   // schemas (lenient), so a resource that would fail R4 required-cardinality is never in the bundle.
-  const parsed = parseResource(serializeResource(result.bundle)).resource;
+  const parsed = parseResource(serializeResource(result.bundle));
   const entry = getProperty(parsed, "entry");
   if (entry !== undefined && isList(entry)) {
     for (const e of entry.items) {
@@ -302,7 +302,7 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
         }
         assertResult(result);
 
-        const parsed = parseResource(serializeResource(result.bundle)).resource;
+        const parsed = parseResource(serializeResource(result.bundle));
         const entry = getProperty(parsed, "entry");
         if (entry === undefined || !isList(entry)) return;
         for (const e of entry.items) {
@@ -552,7 +552,7 @@ describe("message boundary: fail-safe, value-free, references resolve, Patient v
         }
         assertResult(result);
 
-        const parsed = parseResource(serializeResource(result.bundle)).resource;
+        const parsed = parseResource(serializeResource(result.bundle));
         const entry = getProperty(parsed, "entry");
         if (entry === undefined || !isList(entry)) return;
         for (const e of entry.items) {

@@ -13,7 +13,7 @@ import { complex, list, primitive, parseResource, type FhirComplex } from "@cosy
 import { toV2Patient, ISSUE_CODES, GENDER_TO_V2, NAME_USE_TO_V2 } from "../../src/index.js";
 
 function patient(json: Record<string, unknown>): FhirComplex {
-  return parseResource(JSON.stringify({ resourceType: "Patient", ...json })).resource;
+  return parseResource(JSON.stringify({ resourceType: "Patient", ...json }));
 }
 
 const codes = (result: { issues: readonly { code: string }[] }): string[] =>
@@ -73,7 +73,8 @@ describe("toV2Patient: the emitted message", () => {
     expect(round.meta.sendingApp).toBe("EHR");
     expect(round.meta.controlId).toBe("MSGID1");
     expect(round.get("PID.5.1")).toBe("Public");
-    expect(round.get("PID.5[1].1")).toBe("Doe");
+    expect(round.get("PID.5[1].1")).toBe("Public");
+    expect(round.get("PID.5[2].1")).toBe("Doe");
   });
 
   it("escapes delimiter-bearing content instead of splitting a composite", () => {
@@ -203,7 +204,7 @@ describe("toV2Patient: the required trigger", () => {
 describe("toV2Patient: refusals that never guess", () => {
   it("refuses a resource of another supported type and names it", () => {
     const result = toV2Patient(
-      parseResource('{"resourceType":"Observation","status":"final"}').resource,
+      parseResource('{"resourceType":"Observation","status":"final"}'),
       "A28",
     );
     expect(result.value).toBeUndefined();
@@ -213,7 +214,7 @@ describe("toV2Patient: refusals that never guess", () => {
   });
 
   it("reports an unrecognized resource type generically, so no input text reaches a diagnostic", () => {
-    const result = toV2Patient(parseResource('{"resourceType":"Zzz9"}').resource, "A28");
+    const result = toV2Patient(parseResource('{"resourceType":"Zzz9"}'), "A28");
     expect(result.issues[0]?.code).toBe(ISSUE_CODES.TRANSFORM_UNSUPPORTED_RESOURCE);
     expect(result.issues[0]?.fhirPath).toBe("Resource");
   });

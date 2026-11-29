@@ -84,7 +84,7 @@ describe("reverse boundary: fail-safe, value-free, parses back, trigger verbatim
             gender: p.sex,
             address: [{ city: p.city }],
           }),
-        ).resource;
+        );
         let result: ReverseResult;
         try {
           result = toV2Patient(resource, p.trig, {
@@ -135,7 +135,7 @@ describe("reverse boundary: fail-safe, value-free, parses back, trigger verbatim
             ],
             ...value,
           }),
-        ).resource;
+        );
         let result: ReverseResult;
         try {
           result = toV2Observation(resource, p.trig);
@@ -153,9 +153,7 @@ describe("reverse boundary: fail-safe, value-free, parses back, trigger verbatim
     assertProperty(
       "never throws, and never emits, on a hostile resourceType or an unusable trigger",
       fc.property(hostileType, fc.constantFrom("", "   ", "A^28", "A 28", "A28"), (type, trig) => {
-        const resource = parseResource(
-          JSON.stringify({ resourceType: type, gender: "female" }),
-        ).resource;
+        const resource = parseResource(JSON.stringify({ resourceType: type, gender: "female" }));
         const result = toV2Patient(resource, trig);
         // A rejected type never reaches a diagnostic: it is reported as the generic Resource.
         expect(JSON.stringify(result.issues)).not.toContain(SENTINEL);
@@ -172,7 +170,7 @@ describe("reverse boundary: fail-safe, value-free, parses back, trigger verbatim
   it("refuses a trigger that is not bare, rather than writing something else into MSH-9", () => {
     for (const trig of ["A^28", "A 28", "A|28", "A~28"]) {
       const result = toV2Patient(
-        parseResource('{"resourceType":"Patient","gender":"female"}').resource,
+        parseResource('{"resourceType":"Patient","gender":"female"}'),
         trig,
       );
       expect(result.value).toBeUndefined();
