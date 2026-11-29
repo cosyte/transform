@@ -49,11 +49,11 @@ const propertyDepth = Math.max(1, resolvePropertyRun({}).numRuns / DEFAULT_NUM_R
  * development and release tools run on Linux in CI, in the pre-commit hook, and before a publish;
  * the library's own tests run on every system.
  *
- * - `test/scripts/phi-scan.test.ts` and `test/scripts/phi-scan-corpus.test.ts`: they start the
- *   scanner through `node_modules/.bin/tsx`, a shell script Windows starts only through a shell,
- *   and build symbolic links, FIFOs and permission bits Windows does not have.
- * - `test/docs-content.test.ts`: it runs a bare `pnpm build`, a `.cmd` launcher Windows cannot
- *   start without a shell, and its sample runner imports the build by an absolute path Node's ESM
+ * - `test/scripts/phi-scan.test.ts`: it builds symbolic links, FIFOs and permission bits Windows
+ *   does not have.
+ * - `test/scripts/phi-scan-corpus.test.ts`: it tests the same Linux-only development tool, and has
+ *   not yet been run on Windows.
+ * - `test/docs-content.test.ts`: its sample runner imports the build by an absolute path Node's ESM
  *   loader refuses on Windows. The samples also run against the packed tarball before a publish.
  */
 const WINDOWS_EXCLUDES: readonly string[] = [

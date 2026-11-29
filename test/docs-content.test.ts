@@ -39,7 +39,13 @@ const resolve = (specifier: string): string | undefined =>
   specifier === "@cosyte/transform" ? distEntry : undefined;
 
 beforeAll(() => {
-  execFileSync("pnpm", ["build"], { cwd: root, stdio: "inherit" });
+  // `pnpm` is a `.cmd` shim on Windows, which only a shell can start. The arguments are fixed
+  // strings, so the shell is handed nothing it could read as a command.
+  execFileSync("pnpm", ["build"], {
+    cwd: root,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
 }, 120_000);
 
 /** The hand-written pages: every `.md` file at the top of `docs-content/`, not the generated `api/`. */
