@@ -86,8 +86,9 @@
  *    link anywhere in the path refuses; for a path outside it, the last component is.
  *
  * 4. THE ALLOW-LIST IS READ AS THIS REPOSITORY'S SCANNER READ IT, WHERE THE ENGINE IS LOOSER. An
- *    `EMAIL` line with no path refuses the run, naming its line number. An `ADDRESS` line is
- *    compared after upper-casing, as before: the engine lower-cases it, and Unicode lower-casing
+ *    `EMAIL` line with no path refuses the run, naming its line number. An `ADDRESS` line is the
+ *    tag, one space, and the street as written, so a tab or a doubled space declares nothing it
+ *    does not spell. It is compared after upper-casing, as before: the engine lower-cases it, and Unicode lower-casing
  *    folds characters such as the Kelvin sign into a plain `k`, so a declaration could clear a
  *    street it does not spell. And an `EMAIL <path> <address>` line clears the address the floor's
  *    pattern matched, not a longer run before it: the engine extends a match back over `.`, `%`,
@@ -382,8 +383,14 @@ function readDeclarations(): { addresses: Set<string>; pathlessEmailLines: numbe
     .forEach((raw, index) => {
       const line = raw.trim();
       if (line.length === 0 || line.startsWith("#")) return;
+      // An `ADDRESS` line is the tag, one space, and the street as written, as this repository's
+      // scanner read it: a tab, or a run of spaces collapsed to one, would clear a street the line
+      // does not spell.
+      if (line.startsWith("ADDRESS ")) {
+        const street = line.slice("ADDRESS ".length).trim();
+        if (street.length > 0) addresses.add(street.toUpperCase());
+      }
       const [tag, ...rest] = line.split(/\s+/);
-      if (tag === "ADDRESS" && rest.length > 0) addresses.add(rest.join(" ").toUpperCase());
       if (tag === "EMAIL" && rest.length < 2) pathlessEmailLines.push(index + 1);
     });
   return { addresses, pathlessEmailLines };
@@ -432,7 +439,10 @@ function isLink(abs: string): boolean {
 function passesThroughLink(arg: string): boolean {
   const abs = isAbsolute(arg) ? resolve(arg) : resolve(REPO_ROOT, arg);
   const rel = relative(REPO_ROOT, abs);
-  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return isLink(abs);
+  // Outside the repository only when the first component is exactly `..`: an entry named `..x`
+  // sits inside it, and every component of a path through it is checked.
+  const outside = rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+  if (rel === "" || outside) return isLink(abs);
   let current = REPO_ROOT;
   for (const part of rel.split(sep)) {
     current = join(current, part);

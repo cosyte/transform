@@ -16,7 +16,7 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -33,6 +33,9 @@ const UNCOVERED_SSN = ["321", "54", "9876"].join("-");
 const UNCOVERED_EMAIL = ["a.patient", "clinic-example.invalid"].join("@");
 /** One of the corpus's own mailboxes, which is allow-listed for ONE path and no other. */
 const CORPUS_EMAIL = ["eve", "test.test"].join("@");
+
+/** The corpus directory as a finding names it: repository-relative, with `/` on every system. */
+const CORPUS_DIR_AS_PRINTED = CORPUS_DIR.split(sep).join("/");
 
 /** The planted file, inside the corpus directory the walk must be reaching. */
 const PLANTED = join(REPO_ROOT, CORPUS_DIR, "planted-by-the-phi-gate-suite.txt");
@@ -96,14 +99,14 @@ describe("G2: a violator inside the corpus directory fails the gate", () => {
     const r = withPlanted(`patient record ${UNCOVERED_SSN}\n`, () => scan([]));
     expect(r.code).toBe(1);
     expect(r.stderr).toContain("dashed SSN");
-    expect(r.stderr).toContain(CORPUS_DIR);
+    expect(r.stderr).toContain(CORPUS_DIR_AS_PRINTED);
   });
 
   it("an email at an uncovered domain exits non-zero on the ALL route", () => {
     const r = withPlanted(`contact ${UNCOVERED_EMAIL}\n`, () => scan([]));
     expect(r.code).toBe(1);
     expect(r.stderr).toContain("email with non-test domain");
-    expect(r.stderr).toContain(CORPUS_DIR);
+    expect(r.stderr).toContain(CORPUS_DIR_AS_PRINTED);
   });
 
   it("the same violators exit non-zero on the path route too, so no route is blind to them", () => {
