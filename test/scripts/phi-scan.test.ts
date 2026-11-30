@@ -1247,6 +1247,84 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
     expect(findings(r.stderr)).toContain(finding("PID-11", ADDRESS_RULE));
   });
 
+  // A finding names the field and the rule, never the value, so a finding alone cannot show WHICH
+  // component the pass read. Each case below puts one undeclared value in one component beside
+  // declared ones, so a pass that read a neighbouring component instead reports nothing where a
+  // finding is due, or a finding where none is.
+  describe("reads exactly the named components of PID-3, PID-5 and PID-11", () => {
+    /** Replace one `^` component of a field, by its one-based number (`CX-1` is 1). */
+    const withComponent = (field: string, n: number, value: string): string => {
+      const comps = field.split("^");
+      while (comps.length < n) comps.push("");
+      comps[n - 1] = value;
+      return comps.join("^");
+    };
+
+    // PID-3: CX-1 is the identifier. CX-2 to CX-6 are a check digit, its scheme, the assigning
+    // authority, the type code and the facility.
+    const declaredId = "MRN1^^^HOSP^MR";
+
+    it("PID-3: an undeclared value in CX-1 is one finding", () => {
+      const field = withComponent(declaredId, 1, PAYLOAD_MRN);
+      const r = scan("cx-1.ts", `const P = "${pid(`1||${field}`)}";\n`);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-3", ID_RULE)]);
+    });
+
+    it.each([2, 3, 4, 5, 6])(
+      "PID-3: an undeclared value in CX-%i beside a declared CX-1 is clean",
+      (n) => {
+        const field = withComponent(declaredId, n, PAYLOAD_MRN);
+        const r = scan(`cx-${String(n)}.ts`, `const P = "${pid(`1||${field}`)}";\n`);
+        expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+      },
+    );
+
+    // PID-5: XPN-1 family, XPN-2 given, XPN-3 middle. XPN-4 suffix, XPN-5 prefix and XPN-6 degree
+    // are not read.
+    const declaredName = "Doe^Jane^John";
+
+    it.each([1, 2, 3])("PID-5: an undeclared name in XPN-%i is one finding", (n) => {
+      const field = withComponent(declaredName, n, PAYLOAD_FAMILY);
+      const r = scan(`xpn-${String(n)}.ts`, `const P = "${pid(`1||||${field}`)}";\n`);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-5", NAME_RULE)]);
+    });
+
+    it.each([4, 5, 6])(
+      "PID-5: an undeclared name in XPN-%i beside declared names is clean",
+      (n) => {
+        const field = withComponent(declaredName, n, PAYLOAD_FAMILY);
+        const r = scan(`xpn-${String(n)}.ts`, `const P = "${pid(`1||||${field}`)}";\n`);
+        expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+      },
+    );
+
+    // PID-11: XAD-1 street, XAD-2 other designation, XAD-3 city and XAD-5 postal code are read.
+    // XAD-4 state, XAD-6 country and XAD-7 address type are not.
+    const declaredAddress = "123 Main St^Apt 4^Boston^MA^02101";
+    const undeclared = ["Quill", "field"].join("");
+
+    it.each([1, 2, 3, 5])("PID-11: an undeclared value in XAD-%i is one finding", (n) => {
+      const field = withComponent(declaredAddress, n, undeclared);
+      const r = scan(`xad-${String(n)}.ts`, `const P = "${seg("PID", { 1: "1", 11: field })}";\n`);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+    });
+
+    it.each([4, 6, 7])(
+      "PID-11: an undeclared value in XAD-%i beside declared ones is clean",
+      (n) => {
+        const field = withComponent(declaredAddress, n, undeclared);
+        const r = scan(
+          `xad-${String(n)}.ts`,
+          `const P = "${seg("PID", { 1: "1", 11: field })}";\n`,
+        );
+        expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+      },
+    );
+  });
+
   it("reads NK1, GT1 and IN1 too, not PID alone", () => {
     const name = `${PAYLOAD_FAMILY}^${PAYLOAD_GIVEN}`;
 
