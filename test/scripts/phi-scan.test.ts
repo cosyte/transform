@@ -2019,6 +2019,9 @@ describe("phi-scan: the allow-list is read as this repository read it", () => {
       ["a tab after the tag", `ADDRESS\t${street}`],
       ["a tab inside the street", `ADDRESS ${street.replace(" ", "\t")}`],
       ["two spaces inside the street", `ADDRESS ${street.replace(" ", "  ")}`],
+      ["two spaces after the tag", `ADDRESS  ${street}`],
+      ["a space and a tab after the tag", `ADDRESS \t${street}`],
+      ["a space and a no-break space after the tag", `ADDRESS \u00a0${street}`],
     ])("a line with %s does not clear the street spelled with single spaces", (_label, line) => {
       const root = makeRepo();
       declare(root, line);

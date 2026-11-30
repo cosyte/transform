@@ -383,11 +383,12 @@ function readDeclarations(): { addresses: Set<string>; pathlessEmailLines: numbe
     .forEach((raw, index) => {
       const line = raw.trim();
       if (line.length === 0 || line.startsWith("#")) return;
-      // An `ADDRESS` line is the tag, one space, and the street as written, as this repository's
-      // scanner read it: a tab, or a run of spaces collapsed to one, would clear a street the line
-      // does not spell.
+      // An `ADDRESS` line is the tag, one space, and the street as written. Nothing between the
+      // tag's space and the street is dropped: a tab, a no-break space or a second space there, or
+      // a run of spaces inside the street collapsed to one, would clear a street the line does not
+      // spell.
       if (line.startsWith("ADDRESS ")) {
-        const street = line.slice("ADDRESS ".length).trim();
+        const street = line.slice("ADDRESS ".length);
         if (street.length > 0) addresses.add(street.toUpperCase());
       }
       const [tag, ...rest] = line.split(/\s+/);
