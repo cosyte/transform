@@ -1249,7 +1249,7 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
 
   // A finding names the field and the rule, never the value, so a finding alone cannot show WHICH
   // component the pass read. Each case below puts one undeclared value in one component beside
-  // declared ones, so a pass that read a neighbouring component instead reports nothing where a
+  // declared ones, so a pass that read a neighboring component instead reports nothing where a
   // finding is due, or a finding where none is.
   describe("reads exactly the named components of PID-3, PID-5 and PID-11", () => {
     /** Replace one `^` component of a field, by its one-based number (`CX-1` is 1). */
