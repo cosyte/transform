@@ -88,11 +88,12 @@
  * 4. THE ALLOW-LIST IS READ AS THIS REPOSITORY'S SCANNER READ IT, WHERE THE ENGINE IS LOOSER. An
  *    `EMAIL` line with no path refuses the run, naming its line number. An `ADDRESS` line is the
  *    tag, one space, and the street as written, so a tab or a doubled space declares nothing it
- *    does not spell. It is compared after upper-casing, as before: the engine lower-cases it, and Unicode lower-casing
- *    folds characters such as the Kelvin sign into a plain `k`, so a declaration could clear a
- *    street it does not spell. And an `EMAIL <path> <address>` line clears the address the floor's
- *    pattern matched, not a longer run before it: the engine extends a match back over `.`, `%`,
- *    `+` and `-`, so a declared address that begins with one of those characters cleared that longer run there.
+ *    does not spell. It is compared after upper-casing `a` to `z` only: the engine lower-cases it,
+ *    and Unicode case mapping folds characters such as the Kelvin sign, a dotless `ı` or `ß` into
+ *    other letters, so a declaration could clear a street it does not spell. And an
+ *    `EMAIL <path> <address>` line clears the address the floor's pattern matched, not a longer run
+ *    before it: the engine extends a match back over `.`, `%`, `+` and `-`, so a declared address
+ *    that begins with one of those characters cleared that longer run there.
  *
  * A detector here is the plug-in form, so each finding is a declared place and a rule from the
  * engine's set, with no field that could carry the value it matched.
@@ -227,6 +228,15 @@ const checkId: FieldCheck = (field, allow) => {
   return out;
 };
 
+/**
+ * Upper-cases `a` to `z` and leaves every other character as it is. Unicode case mapping folds some
+ * letters into others (a dotless `ı` and a long `ſ` upper-case to plain `I` and `S`, `ß` to `SS`),
+ * so comparing after it would let a street clear one spelled with different letters.
+ */
+function asciiUpper(value: string): string {
+  return value.replace(/[a-z]+/g, (run) => run.toUpperCase());
+}
+
 /** XAD-1 street, XAD-2 other designation, XAD-3 city, XAD-5 postal code. */
 const checkAddress: FieldCheck = (field) => {
   const out: PhiRule[] = [];
@@ -236,9 +246,9 @@ const checkAddress: FieldCheck = (field) => {
       if (c === undefined || c.trim().length === 0 || isInterpolated(c)) continue;
       const value = firstSubcomponent(c).trim();
       if (value.length === 0) continue;
-      // Compared upper-cased against this file's own reading of the `ADDRESS` lines (see the
-      // banner); the engine's lower-cased set is not used.
-      if (DECLARED.addresses.has(value.toUpperCase())) continue;
+      // Compared after an ASCII-only upper-case against this file's own reading of the `ADDRESS`
+      // lines (see the banner); the engine's lower-cased set is not used.
+      if (DECLARED.addresses.has(asciiUpper(value))) continue;
       out.push("address");
     }
   }
@@ -389,7 +399,7 @@ function readDeclarations(): { addresses: Set<string>; pathlessEmailLines: numbe
       // spell.
       if (line.startsWith("ADDRESS ")) {
         const street = line.slice("ADDRESS ".length);
-        if (street.length > 0) addresses.add(street.toUpperCase());
+        if (street.length > 0) addresses.add(asciiUpper(street));
       }
       const [tag, ...rest] = line.split(/\s+/);
       if (tag === "EMAIL" && rest.length < 2) pathlessEmailLines.push(index + 1);

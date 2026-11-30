@@ -2034,6 +2034,48 @@ describe("phi-scan: the allow-list is read as this repository read it", () => {
       expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
     });
 
+    it.each([
+      ["a dotless i", `ADDRESS 9 Qu\u0131ll Row`, street],
+      ["a sharp s", `ADDRESS 9 Stra\u00dfe`, ["9", "Strasse"].join(" ")],
+      ["a long s", `ADDRESS 9 Ro\u017fe Row`, ["9", "Rose", "Row"].join(" ")],
+    ])(
+      "a line spelled with %s does not clear the street that upper-casing folds it into",
+      (_label, line, written) => {
+        const root = makeRepo();
+        declare(root, line);
+        writeFileSync(
+          join(root, "src", "street.ts"),
+          `export const s = "${pidWithStreet(written)}";\n`,
+        );
+        const r = runIn(root, ["src/street.ts"]);
+        expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+        expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+      },
+    );
+
+    it("a street written with a dotless i is not cleared by the ASCII street it upper-cases to", () => {
+      const root = makeRepo();
+      declare(root, `ADDRESS ${street}`);
+      writeFileSync(
+        join(root, "src", "street.ts"),
+        `export const s = "${pidWithStreet("9 Qu\u0131ll Row")}";\n`,
+      );
+      const r = runIn(root, ["src/street.ts"]);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+    });
+
+    it("CONTROL: an ASCII street declared in another letter case is cleared (exit 0)", () => {
+      const root = makeRepo();
+      declare(root, `ADDRESS ${street.toUpperCase()}`);
+      writeFileSync(
+        join(root, "src", "street.ts"),
+        `export const s = "${pidWithStreet(street)}";\n`,
+      );
+      const r = runIn(root, ["src/street.ts"]);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    });
+
     it("CONTROL: the same street declared with single spaces is cleared (exit 0)", () => {
       const root = makeRepo();
       declare(root, `ADDRESS ${street}`);
