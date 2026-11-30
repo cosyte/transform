@@ -439,7 +439,10 @@ function isLink(abs: string): boolean {
 function passesThroughLink(arg: string): boolean {
   const abs = isAbsolute(arg) ? resolve(arg) : resolve(REPO_ROOT, arg);
   const rel = relative(REPO_ROOT, abs);
-  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return isLink(abs);
+  // Outside the repository only when the first component is exactly `..`: an entry named `..x`
+  // sits inside it, and every component of a path through it is checked.
+  const outside = rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+  if (rel === "" || outside) return isLink(abs);
   let current = REPO_ROOT;
   for (const part of rel.split(sep)) {
     current = join(current, part);

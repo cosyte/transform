@@ -1849,6 +1849,23 @@ describe("phi-scan: no spelling of a named path steps around the link refusal", 
     expect(r.stdout).not.toMatch(/OK/);
   });
 
+  it.each([
+    ["a top-level directory named ..x that is a link", "..x"],
+    ["a top-level directory named .. x that is a link", ".. x"],
+  ])("refuses a path through %s, which sits inside the repository (exit 2)", (_label, name) => {
+    // Only a first component of exactly `..` leaves the repository. A name that merely starts with
+    // two dots is an ordinary entry inside it, so this file's own check reads every component of
+    // the path and refuses before the engine runs, whatever the engine's version does with it.
+    const root = linkedRepo();
+    symlinkSync("src", join(root, name));
+    const r = runIn(root, [`${name}/ordinary.ts`]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain(
+      `named path(s) cannot be scanned:\n  - ${name}/ordinary.ts (a symbolic link)`,
+    );
+    expect(r.stdout).not.toMatch(/OK/);
+  });
+
   it("refuses a link whose name starts with -- when it follows --", () => {
     const root = linkedRepo();
     symlinkSync(join("src", "ordinary.ts"), join(root, "--lk"));
