@@ -1944,6 +1944,20 @@ describe("phi-scan: no spelling of a named path steps around the link refusal", 
     expect(r.stdout).not.toMatch(/OK/);
   });
 
+  it("refuses a path through a link below a top-level ..x directory, with this file's own check", () => {
+    // `..x` is a plain directory and `mid` inside it is the link, so a check that read only the
+    // first component of a path under `..x` would pass this path on to the engine.
+    const root = linkedRepo();
+    mkdirSync(join(root, "..x"));
+    symlinkSync(join("..", "src"), join(root, "..x", "mid"));
+    const r = runIn(root, ["..x/mid/ordinary.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain(
+      "named path(s) cannot be scanned:\n  - ..x/mid/ordinary.ts (a symbolic link)",
+    );
+    expect(r.stdout).not.toMatch(/OK/);
+  });
+
   it("refuses a link whose name starts with -- when it follows --", () => {
     const root = linkedRepo();
     symlinkSync(join("src", "ordinary.ts"), join(root, "--lk"));
