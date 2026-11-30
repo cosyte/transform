@@ -1271,6 +1271,14 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
       expect(findings(r.stderr)).toEqual([finding("PID-3", ID_RULE)]);
     });
 
+    it("PID-3: an undeclared CX-1 is one finding when CX-4 holds a declared identifier", () => {
+      // A declared value in another component never clears CX-1.
+      const field = withComponent(withComponent(declaredId, 1, PAYLOAD_MRN), 4, "MRN1");
+      const r = scan("cx-1-beside-declared.ts", `const P = "${pid(`1||${field}`)}";\n`);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-3", ID_RULE)]);
+    });
+
     it.each([2, 3, 4, 5, 6])(
       "PID-3: an undeclared value in CX-%i beside a declared CX-1 is clean",
       (n) => {
@@ -1944,6 +1952,20 @@ describe("phi-scan: no spelling of a named path steps around the link refusal", 
     expect(r.stdout).not.toMatch(/OK/);
   });
 
+  it("refuses a path through a link below a top-level ..x directory, with this file's own check", () => {
+    // `..x` is a plain directory and `mid` inside it is the link, so a check that read only the
+    // first component of a path under `..x` would pass this path on to the engine.
+    const root = linkedRepo();
+    mkdirSync(join(root, "..x"));
+    symlinkSync(join("..", "src"), join(root, "..x", "mid"));
+    const r = runIn(root, ["..x/mid/ordinary.ts"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toContain(
+      "named path(s) cannot be scanned:\n  - ..x/mid/ordinary.ts (a symbolic link)",
+    );
+    expect(r.stdout).not.toMatch(/OK/);
+  });
+
   it("refuses a link whose name starts with -- when it follows --", () => {
     const root = linkedRepo();
     symlinkSync(join("src", "ordinary.ts"), join(root, "--lk"));
@@ -2019,6 +2041,9 @@ describe("phi-scan: the allow-list is read as this repository read it", () => {
       ["a tab after the tag", `ADDRESS\t${street}`],
       ["a tab inside the street", `ADDRESS ${street.replace(" ", "\t")}`],
       ["two spaces inside the street", `ADDRESS ${street.replace(" ", "  ")}`],
+      ["two spaces after the tag", `ADDRESS  ${street}`],
+      ["a space and a tab after the tag", `ADDRESS \t${street}`],
+      ["a space and a no-break space after the tag", `ADDRESS \u00a0${street}`],
     ])("a line with %s does not clear the street spelled with single spaces", (_label, line) => {
       const root = makeRepo();
       declare(root, line);
@@ -2029,6 +2054,48 @@ describe("phi-scan: the allow-list is read as this repository read it", () => {
       const r = runIn(root, ["src/street.ts"]);
       expect(r.code, `stderr: ${r.stderr}`).toBe(1);
       expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+    });
+
+    it.each([
+      ["a dotless i", `ADDRESS 9 Qu\u0131ll Row`, street],
+      ["a sharp s", `ADDRESS 9 Stra\u00dfe`, ["9", "Strasse"].join(" ")],
+      ["a long s", `ADDRESS 9 Ro\u017fe Row`, ["9", "Rose", "Row"].join(" ")],
+    ])(
+      "a line spelled with %s does not clear the street that upper-casing folds it into",
+      (_label, line, written) => {
+        const root = makeRepo();
+        declare(root, line);
+        writeFileSync(
+          join(root, "src", "street.ts"),
+          `export const s = "${pidWithStreet(written)}";\n`,
+        );
+        const r = runIn(root, ["src/street.ts"]);
+        expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+        expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+      },
+    );
+
+    it("a street written with a dotless i is not cleared by the ASCII street it upper-cases to", () => {
+      const root = makeRepo();
+      declare(root, `ADDRESS ${street}`);
+      writeFileSync(
+        join(root, "src", "street.ts"),
+        `export const s = "${pidWithStreet("9 Qu\u0131ll Row")}";\n`,
+      );
+      const r = runIn(root, ["src/street.ts"]);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+    });
+
+    it("CONTROL: an ASCII street declared in another letter case is cleared (exit 0)", () => {
+      const root = makeRepo();
+      declare(root, `ADDRESS ${street.toUpperCase()}`);
+      writeFileSync(
+        join(root, "src", "street.ts"),
+        `export const s = "${pidWithStreet(street)}";\n`,
+      );
+      const r = runIn(root, ["src/street.ts"]);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(0);
     });
 
     it("CONTROL: the same street declared with single spaces is cleared (exit 0)", () => {
