@@ -1271,6 +1271,14 @@ describe("phi-scan: the HL7 v2 structured pass finds field-level PHI", () => {
       expect(findings(r.stderr)).toEqual([finding("PID-3", ID_RULE)]);
     });
 
+    it("PID-3: an undeclared CX-1 is one finding when CX-4 holds a declared identifier", () => {
+      // A declared value in another component never clears CX-1.
+      const field = withComponent(withComponent(declaredId, 1, PAYLOAD_MRN), 4, "MRN1");
+      const r = scan("cx-1-beside-declared.ts", `const P = "${pid(`1||${field}`)}";\n`);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-3", ID_RULE)]);
+    });
+
     it.each([2, 3, 4, 5, 6])(
       "PID-3: an undeclared value in CX-%i beside a declared CX-1 is clean",
       (n) => {
