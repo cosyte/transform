@@ -1913,6 +1913,41 @@ describe("phi-scan: the allow-list is read as this repository read it", () => {
     expect(findings(r.stderr)).toContain(finding("PID-11", ADDRESS_RULE));
   });
 
+  describe("an ADDRESS line is the tag, one space, and the street exactly as written", () => {
+    /** A PID whose PID-11 street is `street`, and nothing else in a field the pass reads. */
+    function pidWithStreet(street: string): string {
+      return [["PI", "D"].join(""), "1", "", "", "", "", "", "", "", "", "", street].join("|");
+    }
+    const street = ["9", "Quill", "Row"].join(" ");
+
+    it.each([
+      ["a tab after the tag", `ADDRESS\t${street}`],
+      ["a tab inside the street", `ADDRESS ${street.replace(" ", "\t")}`],
+      ["two spaces inside the street", `ADDRESS ${street.replace(" ", "  ")}`],
+    ])("a line with %s does not clear the street spelled with single spaces", (_label, line) => {
+      const root = makeRepo();
+      declare(root, line);
+      writeFileSync(
+        join(root, "src", "street.ts"),
+        `export const s = "${pidWithStreet(street)}";\n`,
+      );
+      const r = runIn(root, ["src/street.ts"]);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(findings(r.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+    });
+
+    it("CONTROL: the same street declared with single spaces is cleared (exit 0)", () => {
+      const root = makeRepo();
+      declare(root, `ADDRESS ${street}`);
+      writeFileSync(
+        join(root, "src", "street.ts"),
+        `export const s = "${pidWithStreet(street)}";\n`,
+      );
+      const r = runIn(root, ["src/street.ts"]);
+      expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    });
+  });
+
   it("a path-scoped EMAIL line clears the address the pattern matched, not a longer run before it", () => {
     const root = makeRepo();
     const declared = [".desk", "corp-sample.io"].join("@");
