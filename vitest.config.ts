@@ -45,20 +45,16 @@ const FLOOR: CoverageFloor = (
 const propertyDepth = Math.max(1, resolvePropertyRun({}).numRuns / DEFAULT_NUM_RUNS);
 
 /**
- * Test files left out on Windows, each with its reason. The PHI scan and the docs samples are
- * development and release tools run on Linux in CI, in the pre-commit hook, and before a publish;
- * the library's own tests run on every system.
+ * Test files left out on Windows, each with its reason. The library's own tests, and the PHI scan's
+ * corpus suite, run on every system.
  *
  * - `test/scripts/phi-scan.test.ts`: it builds symbolic links, FIFOs and permission bits Windows
  *   does not have.
- * - `test/scripts/phi-scan-corpus.test.ts`: it tests the same Linux-only development tool, and has
- *   not yet been run on Windows.
  * - `test/docs-content.test.ts`: its sample runner imports the build by an absolute path Node's ESM
  *   loader refuses on Windows. The samples also run against the packed tarball before a publish.
  */
 const WINDOWS_EXCLUDES: readonly string[] = [
   "test/scripts/phi-scan.test.ts",
-  "test/scripts/phi-scan-corpus.test.ts",
   "test/docs-content.test.ts",
 ];
 
