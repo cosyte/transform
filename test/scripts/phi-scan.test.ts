@@ -5,9 +5,16 @@
  * HL7 v2 STRUCTURED PASS, and the reconciliation that proves the walk opened
  * what git carries.
  *
- * The scanner is invoked via spawnSync (array args, no shell) so the full CLI
- * path (argv parse, exit code, stderr) is exercised. Violator/clean files are
- * written to a throwaway temp dir so they never pollute the committed corpus.
+ * MOST CASES CALL THE SCANNER'S OWN `scan` IN THIS PROCESS (`runIn`, `scan`),
+ * with the repository and the arguments the command would take from its working
+ * directory and argv. It is the function the command runs, so it prints the same
+ * report and returns the same code; starting Node and compiling the script once
+ * per case was most of this file's time. The scanner is still SPAWNED
+ * (`spawnScanner`, array args, no shell) for what only a process shows: the three
+ * exit codes, each outcome of `--staged`, a refused argument, a missing
+ * allow-list, a missing engine, and the entry guard. "The command and `scan`
+ * agree" holds the two together. Violator/clean files are written to a throwaway
+ * temp dir so they never pollute the committed corpus.
  *
  * SECURITY: every subprocess call here uses spawnSync with array args. No exec,
  * no shell-form.
@@ -53,10 +60,14 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { TSX_CLI } from "../_support/tsx-cli.js";
+import {
+  SCANNER_PATH,
+  scanInProcess,
+  spawnScanner,
+  type RunResult,
+} from "../_support/phi-scanner.js";
 
 const REPO_ROOT = process.cwd();
-const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
 
 // ---------------------------------------------------------------------------
 // The assembled violator values. See the banner at the top of this file.
@@ -79,26 +90,11 @@ const PAYLOAD_MRN = ["MRN", "77321"].join("");
 
 let dir: string;
 
-interface RunResult {
-  code: number;
-  stdout: string;
-  stderr: string;
-}
-
-function runScanner(args: string[]): RunResult {
-  const r = spawnSync(process.execPath, [TSX_CLI, SCANNER_PATH, ...args], {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-    shell: false,
-  });
-  return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
-}
-
 /** Write a file to the temp dir and scan it by path (paths mode, no git needed). */
 function scan(name: string, content: string): RunResult {
   const path = join(dir, name);
   writeFileSync(path, content);
-  return runScanner([path]);
+  return scanInProcess(REPO_ROOT, [path]);
 }
 
 // ---------------------------------------------------------------------------
@@ -182,7 +178,7 @@ describe("phi-scan starter: the override-log gate", () => {
   it("rejects --allow-fixture without a matching override entry (exit 2)", () => {
     const clean = join(dir, "override-me.txt");
     writeFileSync(clean, "nothing to see\n");
-    const r = runScanner(["--allow-fixture", clean]);
+    const r = spawnScanner(REPO_ROOT, ["--allow-fixture", clean]);
     expect(r.code).toBe(2);
     expect(r.stderr).toMatch(/phi-scan-overrides\.md/);
   });
@@ -304,12 +300,12 @@ describe("phi-scan: a logged --allow-fixture is recorded and refused, never hono
   it("CONTROL: the all-mode sweep and the --staged hook are untouched by this rule", () => {
     // The whole-corpus routes, with no bypass on either: clean stays clean.
     const root = makeRepo();
-    const all = runIn(root, []);
+    const all = spawnScanner(root, []);
     expect(all.code, `stderr: ${all.stderr}`).toBe(0);
     expect(all.stdout).toMatch(/OK: no hits/);
 
     git(root, ["add", "src/ordinary.ts"]);
-    const staged = runIn(root, ["--staged"]);
+    const staged = spawnScanner(root, ["--staged"]);
     expect(staged.code, `stderr: ${staged.stderr}`).toBe(0);
   });
 });
@@ -377,13 +373,9 @@ function gitOut(cwd: string, args: string[]): string {
   return r.stdout ?? "";
 }
 
+/** Scan a throwaway repo in this process. A case that needs the command calls `spawnScanner`. */
 function runIn(cwd: string, args: string[]): RunResult {
-  const r = spawnSync(process.execPath, [TSX_CLI, SCANNER_PATH, ...args], {
-    cwd,
-    encoding: "utf8",
-    shell: false,
-  });
-  return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+  return scanInProcess(cwd, args);
 }
 
 const repos: string[] = [];
@@ -423,7 +415,7 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
   it("as a plain regular file it is a hit on the floor (exit 1)", () => {
     const root = makeRepo();
     writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
-    const r = runIn(root, []);
+    const r = spawnScanner(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(findings(r.stderr)).toContain(SSN_FINDING);
     expect(findings(r.stderr)).toContain(EMAIL_FINDING);
@@ -437,13 +429,95 @@ describe("phi-scan: the synthetic payload is genuinely detectable", () => {
   });
 });
 
+describe("phi-scan: the command and `scan` agree", () => {
+  /** A throwaway repo whose `src/` holds the payload, staged or not. */
+  function dirtyRepo(staged: boolean): string {
+    const root = makeRepo();
+    writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
+    if (staged) git(root, ["add", "src/violator.ts"]);
+    return root;
+  }
+
+  it.each([
+    ["a clean sweep", 0, []],
+    ["a clean named path", 0, ["src/ordinary.ts"]],
+    ["hits on the sweep", 1, []],
+    ["hits in the pre-commit route", 1, ["--staged"]],
+    ["hits in a named path", 1, ["src/violator.ts"]],
+    ["a named path that does not exist", 2, ["src/absent.ts"]],
+  ])("%s exits %i, byte for byte the same", (_, code, args) => {
+    const root = code === 1 ? dirtyRepo(true) : makeRepo();
+    const spawned = spawnScanner(root, args);
+    expect(spawned.code, `stderr: ${spawned.stderr}`).toBe(code);
+    expect(spawned).toEqual(scanInProcess(root, args));
+  });
+
+  it("exits 1 with no report when the engine is not installed", () => {
+    // The engine is a static import, so the runtime ends the process before the scan starts. It
+    // blocks the commit, though 1 also means hits.
+    const root = makeRepo();
+    // Empty, and there so that Bun looks no further: with no such directory it installs the package.
+    mkdirSync(join(root, "node_modules"));
+    writeFileSync(join(root, "package.json"), '{ "type": "module" }\n');
+    const script = join(root, "scripts", "phi-scan.ts");
+    copyFileSync(SCANNER_PATH, script);
+    const r = spawnScanner(root, [], script);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(r.stderr).toContain("@cosyte/script-utils");
+    expect(r.stderr).not.toContain("HIT:");
+    expect(r.stdout).not.toContain("OK");
+  });
+
+  // The script decides whether it is the command by comparing paths. If it decided wrongly it would
+  // scan nothing and exit 0, which is "clean", so each other way to name it runs over a violator.
+  //
+  // Skipped on Deno, where neither way reaches the comparison: Deno looks for the engine beside the
+  // link and does not find it, and will not start a file named without its extension.
+  it.skipIf("Deno" in globalThis)("still scans when it is started through a symbolic link", () => {
+    const root = dirtyRepo(false);
+    const link = join(mkdtempSync(join(dir, "link-")), "linked-phi-scan.ts");
+    symlinkSync(SCANNER_PATH, link);
+    const r = spawnScanner(root, [], link);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(r.stderr).toContain("HIT: src/violator.ts");
+    expect(r).toEqual(scanInProcess(root, []));
+  });
+
+  it.skipIf("Deno" in globalThis)(
+    "still scans when it is started by its path without the extension",
+    () => {
+      const root = dirtyRepo(false);
+      const r = spawnScanner(root, [], SCANNER_PATH.replace(/\.ts$/, ""));
+      expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+      expect(r.stderr).toContain("HIT: src/violator.ts");
+      expect(r).toEqual(scanInProcess(root, []));
+    },
+  );
+
+  it("carries nothing from one scan into the next, the allow-list's own lines included", () => {
+    const street = ["42 Larkspur", "Lane"].join(" ");
+    const root = makeRepo();
+    const allow = join(root, "scripts", "phi-allow-list.txt");
+    const before = readFileSync(allow, "utf8");
+    const fields = ["PID", "1", ...Array.from({ length: 9 }, () => ""), street].join("|");
+    writeFileSync(join(root, "src", "street.ts"), `const p = "${fields}";\n`);
+    const first = scanInProcess(root, []);
+    expect(first.code, `stderr: ${first.stderr}`).toBe(1);
+    expect(findings(first.stderr)).toEqual([finding("PID-11", ADDRESS_RULE)]);
+    writeFileSync(allow, `${before}\nADDRESS ${street}\n`);
+    expect(scanInProcess(root, []).code).toBe(0);
+    writeFileSync(allow, before);
+    expect(scanInProcess(root, [])).toEqual(first);
+  });
+});
+
 describe("phi-scan: the all-mode walk refuses a non-regular entry", () => {
   it("refuses a symlink under a walk root pointing at PHI (exit 2), and reports no PHI", () => {
     const root = makeRepo();
     writeFileSync(join(root, TARGET_NAME), SYNTHETIC_PHI);
     symlinkSync(join("..", TARGET_NAME), join(root, "src", "leak.ts"));
 
-    const r = runIn(root, []);
+    const r = spawnScanner(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("src/leak.ts");
     expect(r.stderr).toContain("a symbolic link");
@@ -635,7 +709,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     symlinkSync(join("..", TARGET_NAME), join(root, "src", "leak.ts"));
     git(root, ["add", "src/leak.ts"]);
 
-    const r = runIn(root, ["--staged"]);
+    const r = spawnScanner(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("src/leak.ts");
     expect(r.stderr).toContain("a symbolic link");
@@ -706,7 +780,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
     writeFileSync(join(root, "src", "violator.ts"), SYNTHETIC_PHI);
     git(root, ["add", "src/violator.ts"]);
 
-    const r = runIn(root, ["--staged"]);
+    const r = spawnScanner(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("src/violator.ts");
     expect(findings(r.stderr)).toContain(SSN_FINDING);
@@ -730,7 +804,7 @@ describe("phi-scan: the --staged route refuses a staged non-regular entry", () =
   it("passes a staged ordinary clean file (exit 0)", () => {
     const root = makeRepo();
     git(root, ["add", "src/ordinary.ts"]);
-    const r = runIn(root, ["--staged"]);
+    const r = spawnScanner(root, ["--staged"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
     expect(r.stdout).toMatch(/OK: no hits/);
   });
@@ -1143,7 +1217,7 @@ describe("phi-scan: a scan that cannot run exits 2, not 1", () => {
     const root = makeRepo();
     rmSync(join(root, "scripts", "phi-allow-list.txt"));
 
-    const r = runIn(root, []);
+    const r = spawnScanner(root, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("allow-list not found");
   });
@@ -1875,7 +1949,7 @@ describe("phi-scan: the old scanner's rules are kept on the shared engine", () =
     writeFileSync(allow, `${readFileSync(allow, "utf8")}\nEMAIL ${REAL_EMAIL}\n`);
     writeFileSync(join(root, "src", "mail.ts"), `export const m = "${REAL_EMAIL}";\n`);
 
-    const r = runIn(root, ["src/mail.ts"]);
+    const r = spawnScanner(root, ["src/mail.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stdout).not.toMatch(/OK/);
     expectNoPhi(r.stderr);
@@ -1898,7 +1972,7 @@ describe("phi-scan: the old scanner's rules are kept on the shared engine", () =
   it("a named path that is a symbolic link to a clean file is refused, not read through", () => {
     const root = makeRepo();
     symlinkSync("ordinary.ts", join(root, "src", "link.ts"));
-    const r = runIn(root, ["src/link.ts"]);
+    const r = spawnScanner(root, ["src/link.ts"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toContain("a symbolic link");
     expect(r.stdout).not.toMatch(/OK/);

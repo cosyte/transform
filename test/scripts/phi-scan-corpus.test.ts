@@ -14,7 +14,6 @@
  * `afterEach`, so a failing assertion cannot leave one behind.
  */
 
-import { spawnSync } from "node:child_process";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 
@@ -22,10 +21,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { CORPUS_DIR, CORPUS_FILE } from "../../scripts/conformance/corpus.js";
 import { VENDOR_DIR } from "../../scripts/conformance/pinned-packages.js";
-import { TSX_CLI } from "../_support/tsx-cli.js";
+import { scanInProcess, spawnScanner, type RunResult } from "../_support/phi-scanner.js";
 
 const REPO_ROOT = process.cwd();
-const SCANNER = join(REPO_ROOT, "scripts", "phi-scan.ts");
 
 /** A dashed SSN shape no allow-list entry covers. Never one literal in this file. */
 const UNCOVERED_SSN = ["321", "54", "9876"].join("-");
@@ -40,19 +38,9 @@ const CORPUS_DIR_AS_PRINTED = CORPUS_DIR.split(sep).join("/");
 /** The planted file, inside the corpus directory the walk must be reaching. */
 const PLANTED = join(REPO_ROOT, CORPUS_DIR, "planted-by-the-phi-gate-suite.txt");
 
-interface RunResult {
-  code: number;
-  stdout: string;
-  stderr: string;
-}
-
+/** Scan this repository in this process; the first case below runs the command itself. */
 function scan(args: readonly string[]): RunResult {
-  const r = spawnSync(process.execPath, [TSX_CLI, SCANNER, ...args], {
-    cwd: REPO_ROOT,
-    encoding: "utf8",
-    shell: false,
-  });
-  return { code: r.status ?? -1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
+  return scanInProcess(REPO_ROOT, args);
 }
 
 /** Plant a file inside the corpus directory, run the scanner, and always remove it again. */
@@ -71,7 +59,7 @@ afterEach(() => {
 
 describe("G1: the corpus is committed and the gate is green over it", () => {
   it("`pnpm phi-scan` exits 0 on the tree as committed", () => {
-    const r = scan([]);
+    const r = spawnScanner(REPO_ROOT, []);
     expect(r.code, r.stderr).toBe(0);
     expect(r.stdout).toContain("OK: no hits");
   });
