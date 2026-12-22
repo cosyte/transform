@@ -99,9 +99,10 @@
  * engine's set, with no field that could carry the value it matched.
  */
 
-import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import {
   isFictionalPhone,
@@ -110,6 +111,7 @@ import {
   type PhiDetector,
   type PhiFinding,
   type PhiRule,
+  type PhiScanConfig,
 } from "@cosyte/script-utils/phi-scan";
 
 /** PHI-bearing fields per segment, by v2 field number (`PID-5` is index 5). */
@@ -186,8 +188,11 @@ function looksLikeNameToken(component: string): boolean {
   return /^\p{L}[\p{L}\p{M}'\-. ]+$/u.test(component) && component.trim().length > 1;
 }
 
-/** One field check: the rule of each finding in the field, one per offending token. */
-type FieldCheck = (field: string, allow: AllowList) => PhiRule[];
+/**
+ * One field check: the rule of each finding in the field, one per offending token. `streets` is this
+ * file's own reading of the `ADDRESS` lines, which only the address check uses.
+ */
+type FieldCheck = (field: string, allow: AllowList, streets: ReadonlySet<string>) => PhiRule[];
 
 /** XPN-1 family, XPN-2 given, XPN-3 middle; nothing past component 3 is a name. */
 const checkName: FieldCheck = (field, allow) => {
@@ -238,7 +243,7 @@ function asciiUpper(value: string): string {
 }
 
 /** XAD-1 street, XAD-2 other designation, XAD-3 city, XAD-5 postal code. */
-const checkAddress: FieldCheck = (field) => {
+const checkAddress: FieldCheck = (field, _allow, streets) => {
   const out: PhiRule[] = [];
   for (const rep of field.split("~")) {
     const comps = rep.split("^");
@@ -248,7 +253,7 @@ const checkAddress: FieldCheck = (field) => {
       if (value.length === 0) continue;
       // Compared after an ASCII-only upper-case against this file's own reading of the `ADDRESS`
       // lines (see the banner); the engine's lower-cased set is not used.
-      if (DECLARED.addresses.has(asciiUpper(value))) continue;
+      if (streets.has(asciiUpper(value))) continue;
       out.push("address");
     }
   }
@@ -303,7 +308,7 @@ function lineAt(text: string, offset: number): number {
  * or escaped `\r` or `\n`: the terminators of a real message and the closing delimiters of the
  * literal forms this corpus uses. A single quote is not one, since it sits inside real family names.
  */
-const HL7_DETECTOR: PhiDetector = {
+const hl7Detector = (streets: ReadonlySet<string>): PhiDetector => ({
   name: "hl7",
   places: HL7_PLACES,
   detect({ text, allow }) {
@@ -320,7 +325,7 @@ const HL7_DETECTOR: PhiDetector = {
         for (const index of table[id] ?? []) {
           const field = fields[index];
           if (field === undefined || field.length === 0) continue;
-          for (const rule of check(field, allow)) {
+          for (const rule of check(field, allow, streets)) {
             out.push({ place: `${id}-${String(index)}`, rule, line });
           }
         }
@@ -328,7 +333,7 @@ const HL7_DETECTOR: PhiDetector = {
     }
     return out;
   },
-};
+});
 
 /** The dashed Social Security number shape the floor reads. */
 const DASHED_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
@@ -375,18 +380,18 @@ const FLOOR_DETECTOR: PhiDetector = {
   },
 };
 
-/** The repository root: the engine's own default, the working directory. */
-const REPO_ROOT = process.cwd();
-
 /**
  * This file's reading of the allow-list where it differs from the engine's: the `ADDRESS` lines,
  * upper-cased, and the line numbers of `EMAIL` lines that name no path. A missing allow-list is
  * left to the engine, which refuses it.
  */
-function readDeclarations(): { addresses: Set<string>; pathlessEmailLines: number[] } {
+function readDeclarations(repoRoot: string): {
+  addresses: Set<string>;
+  pathlessEmailLines: number[];
+} {
   const addresses = new Set<string>();
   const pathlessEmailLines: number[] = [];
-  const listPath = join(REPO_ROOT, "scripts", "phi-allow-list.txt");
+  const listPath = join(repoRoot, "scripts", "phi-allow-list.txt");
   if (!existsSync(listPath)) return { addresses, pathlessEmailLines };
   readFileSync(listPath, "utf8")
     .split(/\r?\n/)
@@ -406,8 +411,6 @@ function readDeclarations(): { addresses: Set<string>; pathlessEmailLines: numbe
     });
   return { addresses, pathlessEmailLines };
 }
-
-const DECLARED = readDeclarations();
 
 /**
  * The paths named on the command line, split as the engine splits them: `--staged` and
@@ -447,14 +450,14 @@ function isLink(abs: string): boolean {
  * repository root first, as the engine resolves it. Inside the repository every component below
  * the root is checked; outside it, the last component is.
  */
-function passesThroughLink(arg: string): boolean {
-  const abs = isAbsolute(arg) ? resolve(arg) : resolve(REPO_ROOT, arg);
-  const rel = relative(REPO_ROOT, abs);
+function passesThroughLink(repoRoot: string, arg: string): boolean {
+  const abs = isAbsolute(arg) ? resolve(arg) : resolve(repoRoot, arg);
+  const rel = relative(repoRoot, abs);
   // Outside the repository only when the first component is exactly `..`: an entry named `..x`
   // sits inside it, and every component of a path through it is checked.
   const outside = rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
   if (rel === "" || outside) return isLink(abs);
-  let current = REPO_ROOT;
+  let current = repoRoot;
   for (const part of rel.split(sep)) {
     current = join(current, part);
     if (isLink(current)) return true;
@@ -462,24 +465,43 @@ function passesThroughLink(arg: string): boolean {
   return false;
 }
 
-const links = namedPaths(process.argv.slice(2)).filter(passesThroughLink);
-if (DECLARED.pathlessEmailLines.length > 0) {
-  process.stderr.write(
-    `[phi-scan] refusing the scan: scripts/phi-allow-list.txt line(s) ` +
-      `${DECLARED.pathlessEmailLines.join(", ")}: an EMAIL entry needs a path and an address ` +
-      `("EMAIL <path> <address>"). Without a path it would clear the address in every file.\n`,
-  );
-  process.exitCode = 2;
-} else if (links.length > 0) {
-  process.stderr.write(
-    `[phi-scan] refusing the scan: ${String(links.length)} named path(s) cannot be scanned:\n` +
-      links.map((p) => `  - ${p} (a symbolic link)\n`).join("") +
-      "Naming such an entry does not let the scan vouch for what is on the other side of it. " +
-      "Name the regular file you mean instead.\n",
-  );
-  process.exitCode = 2;
-} else {
-  process.exitCode = runPhiScan({
+/**
+ * One whole scan with this repository's axes: the engine prints its report and this returns the exit
+ * code. It keeps nothing between calls, so the gate's own test can run many scans in one process.
+ * The command passes no options; a test names the repository to scan and the arguments, which
+ * otherwise come from the process.
+ *
+ * @param options - The repository root and arguments, when not the process's own.
+ * @returns 0 clean, 1 hits found, 2 refusal or invocation error.
+ * @example
+ * scan({ repoRoot: "/tmp/scratch", argv: ["--staged"] });
+ */
+export function scan(options: Pick<PhiScanConfig, "repoRoot" | "argv"> = {}): number {
+  // The engine's own defaults, named here because the two checks below need them too.
+  const repoRoot = options.repoRoot ?? process.cwd();
+  const argv = options.argv ?? process.argv.slice(2);
+  const declared = readDeclarations(repoRoot);
+  const links = namedPaths(argv).filter((arg) => passesThroughLink(repoRoot, arg));
+  if (declared.pathlessEmailLines.length > 0) {
+    process.stderr.write(
+      `[phi-scan] refusing the scan: scripts/phi-allow-list.txt line(s) ` +
+        `${declared.pathlessEmailLines.join(", ")}: an EMAIL entry needs a path and an address ` +
+        `("EMAIL <path> <address>"). Without a path it would clear the address in every file.\n`,
+    );
+    return 2;
+  }
+  if (links.length > 0) {
+    process.stderr.write(
+      `[phi-scan] refusing the scan: ${String(links.length)} named path(s) cannot be scanned:\n` +
+        links.map((p) => `  - ${p} (a symbolic link)\n`).join("") +
+        "Naming such an entry does not let the scan vouch for what is on the other side of it. " +
+        "Name the regular file you mean instead.\n",
+    );
+    return 2;
+  }
+  return runPhiScan({
+    repoRoot,
+    argv,
     exitCodes: { clean: 0, hits: 1, refuse: 2 },
     // The whole repository: every tracked file, and the untracked ones beside them, with gitignored
     // directories pruned.
@@ -488,6 +510,23 @@ if (DECLARED.pathlessEmailLines.length > 0) {
     // pages are where a sample value would sit.
     isWalkReadable: () => true,
     isStagedReadable: () => true,
-    detectors: [HL7_DETECTOR, FLOOR_DETECTOR],
+    detectors: [hl7Detector(declared.addresses), FLOOR_DETECTOR],
   });
 }
+
+/**
+ * Whether Node was pointed at this file, rather than a test importing it. When the two paths cannot
+ * be compared the answer is yes: a scan nobody asked for is seen, and one that did not run would
+ * exit 0, which is this gate's "clean".
+ */
+function invokedAsCommand(): boolean {
+  const entry = process.argv[1];
+  if (entry === undefined) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return true;
+  }
+}
+
+if (invokedAsCommand()) process.exitCode = scan();
