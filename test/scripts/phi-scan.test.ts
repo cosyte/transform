@@ -2043,7 +2043,7 @@ describe("phi-scan: no spelling of a named path steps around the link refusal", 
   it("refuses a link whose name starts with -- when it follows --", () => {
     const root = linkedRepo();
     symlinkSync(join("src", "ordinary.ts"), join(root, "--lk"));
-    const r = runIn(root, ["--", "--lk"]);
+    const r = spawnScanner(root, ["--", "--lk"]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stdout).not.toMatch(/OK/);
     // Under Bun the runtime drops the `--` before the script reads its arguments, so the engine
